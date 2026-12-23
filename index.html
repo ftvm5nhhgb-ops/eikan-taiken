@@ -3992,13 +3992,14 @@ html body #pp-root>#t04-next{margin-bottom:4px}
     var h=Math.min(rc.bottom,lim)-Math.max(rc.top,36);return h<Math.min(60,rc.height*0.5)}   // 12/19 30→60（上のふちが少し見えるだけのときは、空の枠を光らせない）
   function md(t){var d=new Date(t);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()}
   function me(s){try{return s.schools.find(function(x){return x.id===s.playerId})}catch(e){return null}}
-  function onHome(){return q('.t12-b1')}
-  function onPractice(){return q('#pp-root .nda-go')}
-  function card(name){var L=D.querySelectorAll('#pp-root .nda-c');for(var i=0;i<L.length;i++){var b=L[i].querySelector('b');var t=(b?tx(b):tx(L[i])).replace(/^◎\s*/,'');if(vis(L[i])&&t.indexOf(name)===0)return L[i]}return null}
+  function onHome(){return q('.ds-action[data-desk=training]')||q('.t12-b1')}
+  function live(sel){return q('#pp-root.dial-on #light '+sel)}
+  function onPractice(){return live('#play')||q('#pp-root .nda-go')}
+  function card(name){if(name==='調整'&&live('#choices'))return live('#choices button:last-child');var L=D.querySelectorAll('#pp-root.dial-on #choices button,#pp-root .nda-c');for(var i=0;i<L.length;i++){var b=L[i].querySelector('b');var t=(b?tx(b):tx(L[i])).replace(/^◎\s*/,'');if(vis(L[i])&&t.indexOf(name)===0)return L[i]}return null}
   // 12/20 ◎（コーチのおすすめ）のついたカードと、その名前。説明と画面を合わせるために使う（18 プレイ日記A：「◎がおすすめ。スピードを」のとき ◎ は距離走だった）
-  function fitCard(){var L=D.querySelectorAll('#pp-root .nda-c');for(var i=0;i<L.length;i++)if(vis(L[i])&&L[i].querySelector('.ek-fit'))return L[i];return null}
+  function fitCard(){if(live('#choices'))return live('#choices button.best:not(:last-child)');var L=D.querySelectorAll('#pp-root.dial-on #choices button,#pp-root .nda-c');for(var i=0;i<L.length;i++)if(vis(L[i])&&L[i].querySelector('.ek-fit'))return L[i];return null}
   function cardName(c){if(!c)return'';var b=c.querySelector('b');return (b?tx(b):tx(c)).replace(/^◎\s*/,'')}
-  function tier(name){var L=D.querySelectorAll('#pp-root .ek-trb');for(var i=0;i<L.length;i++)if(vis(L[i])&&tx(L[i])===name)return L[i];return null}
+  function tier(name){var L=D.querySelectorAll('#pp-root.dial-on #driver .tags button,#pp-root .ek-trb');for(var i=0;i<L.length;i++)if(vis(L[i])&&tx(L[i])===name)return L[i];return null}
 
   // ================= 2. 画面（主務のひとこと・光る所・札） =================
   var R=null,cur=-1,busy=false,stepT0=0,hint='',SC=['監督室','練習','記録会','先週と同じ','疲労と調整','駅伝','スカウト','おわり'];
@@ -4094,19 +4095,19 @@ html body #pp-root>#t04-next{margin-bottom:4px}
   function rows(){return q('#t04-rows')}
   function entryBtn(){if(FQ&&FQ.hide)return qa('[data-action=entry]')||qa('#pp-root [data-nc-next]')||qa('main [data-nc-next]')||btnA(/^采配する/)||q('#modal-root [data-action=entry]');return q('[data-action=entry]')||q('#pp-root [data-nc-next]')||q('main [data-nc-next]')||btn(/^采配する/)}
   // 1 監督室
-  S.push({sc:1,mode:'info',tg:function(){return q('.t12-c.t12-rv')||q('.t12-c.t12-team')},
-    t:function(){var m=me(st());return'監督、ここが<em>監督室</em>です。今年は'+esc(m?m.name:'')+'で、10月の<em>出雲路大学駅伝</em>をめざします。「ライバル」は、ねらう大会で上にいる大学との力の差です。'}});
-  S.push({sc:1,mode:'lock',tg:onHome,t:'毎週の練習は、ここから決めます。<em>「今週の練習へ」</em>を押してください。',ok:function(){return onPractice()}});
+  S.push({sc:1,mode:'info',tg:function(){return q('.ds-uni')||q('.t12-c.t12-rv')||q('.t12-c.t12-team')},
+    t:function(){var m=me(st());return'監督、ここが<em>監督室</em>です。今年は'+esc(m?m.name:'')+'で、10月の<em>出雲路大学駅伝</em>をめざします。まずは今週の練習を決めましょう。'}});
+  S.push({sc:1,mode:'lock',tg:onHome,t:'毎週の練習は、ここから決めます。<em>「今週の練習を選ぶ」</em>を押してください。',ok:function(){return onPractice()}});
   // 2 練習
-  S.push({sc:2,mode:'info',tg:function(){return q('#t04-next')},t:'上の帯は<em>うち</em>と<em>相手</em>の力（スピードと持久力の平均）。右の「あと◯」が、追いつくまでの差です。'});
-  // 12/20 ◎のついたカードを押してもらう（◎の場所は、チームの様子で週ごとに変わる。はじめから選ばれていることが多いので、押したことを見て進む）。◎が見つからないときだけ「スピード」
   S.push({sc:2,mode:'lock',tg:function(){return fitCard()||card('スピード')},
-    t:function(){var c=fitCard();return c?'練習カードを1つ選びます。<em>◎</em>が、コーチのおすすめです。◎のついた<em>「'+esc(cardName(c))+'」</em>を押してください。':'練習カードを1つ選びます。<em>「スピード」</em>を押してください。'},
-    ok:function(){var c=fitCard()||card('スピード');return c&&c.classList.contains('on')&&V.tap===cur}});
-  S.push({sc:2,mode:'info',tg:function(){return q('#pp-root .ek-p4')||q('#pp-root .ekx-row')},t:function(){var b=q('#pp-root .ek-trb.on'),n=b?tx(b):'標準';return(n==='標準'||!n?'強さは「標準」のままで大丈夫です。':'強さは、コーチの案の「'+esc(n)+'」のままで大丈夫です。')+'ここが<em>予測</em>：伸びる力・A班の疲労・伸びる人・故障の％です。'}});
+    t:function(){var c=fitCard();return (c?'今週のおすすめは':'まずは')+'<em>「'+esc(c?cardName(c):'スピード')+'」</em>。押してみましょう。'},
+    ok:function(){var c=fitCard()||card('スピード');return c&&(c.classList.contains('on')||c.getAttribute('aria-pressed')==='true')&&V.tap===cur}});
+  S.push({sc:2,mode:'info',allowDial:true,tg:function(){return live('.ll-box')},skipIf:function(){return !live('#driver input')},
+    t:'下の<em>丸いレバー</em>を左右に動かしてみましょう。伸び・達成率・疲労・怪我リスクの予測が変わります。'});
   S.push({sc:2,mode:'lock',tg:onPractice,t:'赤いボタンで<em>1週間</em>すすみます。1回押すと1週です。',en:function(){V.d=d0()},ok:adv});
   S.push({sc:2,mode:'free',t:'1週間の結果（週の報告）です。見終わったら、閉じて練習の画面にもどってください。',ok:backOk});
-  S.push({sc:2,mode:'info',tg:function(){return rows()},t:function(){return'選手の行の「+1」「+2」が、この1週間で伸びた分です。1週の伸びは<em>小さい</em>ですが、<em>毎週たまります</em>。'+(rows()&&rows().getBoundingClientRect().top>innerHeight-120?'（画面を下へずらすと見えます）':'')}});
+  S.push({sc:2,mode:'info',tg:function(){return live('#open')||rows()},skipIf:function(){return !live('#open')&&!rows()},
+    t:function(){return live('#open')?'普段は<em>「選手別に拡大」</em>で、同じ練習でも誰にどれだけ負担がかかるかを確認できます。':'選手の行の「+1」「+2」が、この1週間で伸びた分です。'}});
   // 3 記録会（4/8 の週。4/15 に春の記録会がある）
   S.push({sc:3,mode:'info',tg:function(){return q('#t04-next [data-t04-race]')||q('#t04-next')},t:'今週は<em>記録会</em>があります。5000mのタイムを測る、駅伝の前の力だめしです。',skipIf:function(){return !q('#t04-next [data-t04-race]')}});
   S.push({sc:3,mode:'lock',tg:onPractice,t:'このまま赤いボタンで1週間。記録会も、この週の中で走ります。',en:function(){V.d=d0()},ok:function(){var m=D.querySelector('.mt-ov');return adv()||!!(m&&ovVis(m))}});
@@ -4120,15 +4121,15 @@ html body #pp-root>#t04-next{margin-bottom:4px}
   S.push({sc:4,mode:'lock',tg:function(){return q('.t12-b2')},t:'練習を変えない週は、<em>「先週と同じ練習で1週間」</em>。1回押すだけで進みます。',skipIf:function(){return onHome()&&!q('.t12-b2')},en:function(){V.d=d0()},ok:adv});
   S.push({sc:4,mode:'free',t:'週の報告です。見終わったら閉じてください。',ok:backOk});
   // 5 追い込み → 疲労 → 調整
-  S.push({sc:5,mode:'lock',tg:onHome,t:'次は強い練習をためします。<em>「今週の練習へ」</em>を押してください。',skipIf:function(){return !onHome()},ok:function(){return onPractice()}});
-  S.push({sc:5,mode:'lock',tg:function(){return card('距離走')},t:function(){var c=fitCard(),o=c&&cardName(c).indexOf('距離走')!==0;return(o?'ここでは◎ではなく、ためしに':'')+'<em>「距離走」</em>を押してください。持久力が伸びる練習です。'},ok:function(){var c=card('距離走');return c&&c.classList.contains('on')}});
+  S.push({sc:5,mode:'lock',tg:onHome,t:'次は強い練習をためします。<em>「今週の練習を選ぶ」</em>を押してください。',skipIf:function(){return !onHome()},ok:function(){return onPractice()}});
+  S.push({sc:5,mode:'lock',tg:function(){return card('距離走')},t:'持久力を伸ばす<em>「距離走」</em>を押してください。',ok:function(){var c=card('距離走');return c&&(c.classList.contains('on')||c.getAttribute('aria-pressed')==='true')&&V.tap===cur}});
   S.push({sc:5,mode:'lock',tg:function(){return tier('追い込み')},t:'強さを<em>「追い込み」</em>にしてみましょう。',ok:function(){var b=tier('追い込み');return b&&b.classList.contains('on')}});
-  S.push({sc:5,mode:'info',tg:function(){return q('#pp-root .ek-p4')||q('#pp-root .ekx-row')},t:function(){var r=q('#pp-root .ekx-row');return'予測を見てください（'+esc(tx(r).replace(/\s*個別予測.*$/,''))+'）。強いほど伸びますが、<em>疲労</em>がたまり、<em>故障</em>の％も上がります。'}});
+  S.push({sc:5,mode:'info',tg:function(){return live('#chart')||q('#pp-root .ek-p4')||q('#pp-root .ekx-row')},t:'<em>達成率</em>は長いほど、<em>疲労・怪我リスク</em>は短いほど安心です。白い線の「標準」と比べてみましょう。'});
   S.push({sc:5,mode:'lock',tg:onPractice,t:'ためしに、このまま1週間すすめます。',en:function(){V.d=d0()},ok:adv});
   S.push({sc:5,mode:'free',t:'週の報告です。見終わったら閉じて、練習の画面へ。',ok:backOk});
-  S.push({sc:5,mode:'lock',tg:function(){return q('.t12-b1')},t:'<em>「今週の練習へ」</em>を押してください。',skipIf:function(){return !onHome()},ok:function(){return onPractice()}});
-  S.push({sc:5,mode:'info',tg:function(){return q('#pp-root .ekx-row')},t:'A班の疲労が上がりました。疲労が40をこえると黄、60で赤。赤のまま大会に出ると力が出ず、故障もふえます。'});
-  S.push({sc:5,mode:'lock',tg:function(){return card('調整')},t:'疲れは<em>「調整」</em>で抜きます。調整しても力は落ちません（3週以上つづくと練習不足）。押してください。',ok:function(){var c=card('調整');return c&&c.classList.contains('on')}});
+  S.push({sc:5,mode:'lock',tg:onHome,t:'<em>「今週の練習を選ぶ」</em>を押してください。',skipIf:function(){return !onHome()},ok:function(){return onPractice()}});
+  S.push({sc:5,mode:'info',tg:function(){return live('#chart [data-id=fat]')||q('#pp-root .ekx-row')},t:'<em>疲労</em>の左が練習前、右が練習後の予測です。今週は疲れを抜きましょう。'});
+  S.push({sc:5,mode:'lock',tg:function(){return card('調整')},t:function(){return '疲れを抜くために<em>「'+esc(cardName(card('調整'))||'調整')+'」</em>を押してください。'},ok:function(){var c=card('調整');return c&&(c.classList.contains('on')||c.getAttribute('aria-pressed')==='true')}});
   S.push({sc:5,mode:'lock',tg:onPractice,t:'予測の疲労が下がりました。赤いボタンで1週間。',en:function(){V.d=d0()},ok:adv});
   S.push({sc:5,mode:'free',t:'週の報告です。見終わったら閉じてください。',ok:backOk});
   // 6 ― 5か月後 ― 出雲路大学駅伝（区間エントリーで「コーチと相談」→ 結果）
@@ -4388,6 +4389,7 @@ html body #pp-root>#t04-next{margin-bottom:4px}
     var el=s.tg?s.tg():null,ov=gameOv();
     if(ov&&el&&!ov.contains(el)&&uncovered(el))ov=null;
     if(ov&&(!el||!ov.contains(el))){V.ug=Date.now();return}   // ゲームの重なりの画面の中は自由
+    if(s.allowDial&&live('#driver')&&live('#driver').contains(t))return;
     if(s.mode==='info'){e.preventDefault();e.stopPropagation();hint='「次へ」を押してください。';return}
     if(el&&el.contains(t)){V.ug=Date.now();V.tap=cur;return}
     e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();
