@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>栄冠への襷｜中継所と給水</title>
+<title>栄冠への襷｜走行・給水・襷渡し</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#091425;color:#f6f7f9;font:14px system-ui,sans-serif}body{max-width:850px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom))}
 header,.buttons,.caption{display:flex;align-items:center;justify-content:space-between;gap:7px}
@@ -18,14 +18,18 @@ input{width:100%;accent-color:#fbd784;margin:0;height:44px;cursor:pointer}
 footer{text-align:center;color:#b3c4d9;margin-top:17px;font-size:12px}
 @media(min-width:610px),(orientation:landscape){canvas{aspect-ratio:16/9}}
 @media(orientation:landscape) and (max-height:540px){header,footer{display:none}body{padding:5px;display:grid;grid-template-columns:120px 1fr;gap:10px}nav.buttons{flex-direction:column;justify-content:center}nav button{flex:none;width:100%}canvas{height:calc(100dvh - 164px);width:100%}}
+[hidden]{display:none!important}#angles{margin:12px 0 0;gap:4px}#angles button{padding:6px 0;font-size:13px;min-height:37px}
+button#contact{padding-inline:1px;white-space:nowrap;font-size:13px}#prev,#next{flex:0 0 39px;font-size:18px}
+@media(max-width:385px){.controls button{padding:7px 0;font-size:12px}.buttons{gap:4px}button#contact{font-size:12px}#prev,#next{flex-basis:30px}}
+@media(orientation:landscape) and (max-height:540px){canvas{height:calc(100dvh - 200px)}.caption{padding-top:4px}#angles{margin-top:4px}}
 </style></head>
 <body><header><b>栄冠への襷</b><a href="./">体験版を遊ぶ ›</a></header>
-<nav class="buttons"><button id="relay">襷渡し</button><button id="water">給水</button></nav>
-<section><canvas aria-label="駅伝の受け渡しの再生画面"></canvas>
+<nav class="buttons"><button id="run">走行</button><button id="water">給水</button><button id="relay">襷渡し</button></nav>
+<section><canvas aria-label="駅伝の走行と受け渡しの再生画面"></canvas>
 <div class="caption"><small id="place"></small><span id="caption"></span></div>
-<div class="controls"><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
-<div class="buttons"><button id="play">一時停止</button><button id="contact">手元で停止</button><button id="slow" aria-pressed="false">スロー</button></div></div></section>
-<footer>バーを動かして、受け渡しの瞬間を確認できます。</footer>
+<div class="controls"><div id="angles" class="buttons" hidden></div><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
+<div class="buttons"><button id="prev" aria-label="前のコマ">‹</button><button id="play">一時停止</button><button id="contact">受け渡し</button><button id="slow" aria-pressed="false">スロー</button><button id="next" aria-label="次のコマ">›</button></div></div></section>
+<footer>左右の矢印で1コマずつ確認できます。</footer>
 <script src="tv-sprites.js?v=1"></script><script>
 window.TasukiForm=(()=>{
 const shoes=['#e64c38','#22bfc0','#f5b92e','#4071df','#f9f4e8','#b682db','#7ac454','#263456'];
@@ -124,38 +128,117 @@ function pose(v,F,n){
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
 })();
-</script><script src="exchange.js?v=ink24"></script>
+</script><script src="stride.js?v=cel16"></script><script src="exchange.js?v=cel16"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
-let opt,prev,t=-2400,run=true,slow=false;
+const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
+let opt,prev,t=0,run=true,slow=false,view=2;
+const sample={shoe:6,cut:2,gear:3,tone:0};
+const sets={},ready={},source=new Image();
+source.onload=()=>draw();source.src='race-sides.webp?v=ink24';
+function sheet(id){
+ if(!sets[id]){
+  const bank=TV3D_DATA.TEX6[id]||TV3D_DATA.TEX4[id];
+  const pics=bank.frames.map(src=>{const im=new Image();im.src=src;return im});
+  sets[id]=pics;
+  Promise.all(pics.map(i=>i.decode())).then(()=>{ready[id]=true;draw()})
+ }
+ return sets[id]
+}
+const cels=new Map();
+function renderPose(id,frame){
+ const src=sheet(id);
+ if(!ready[id])return;
+ function original(n){
+  const key=id+':'+n;
+  if(cels.has(key))return cels.get(key);
+  const c=document.createElement('canvas');
+  c.width=src[n].width;c.height=300;const g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(src[n],0,0);
+  TasukiForm.paint(c,id,n,TasukiForm.style('片岡 颯太',sample),src);
+  const pic=g.getImageData(0,0,c.width,300),d=pic.data;
+  for(let i=c.width*48*4;i<c.width*180*4;i+=4){
+   const r=d[i],m=d[i+1],b=d[i+2],y=Math.floor(i/4/c.width);
+   if(d[i+3]<9)continue;
+   if(r-m>75&&r-b>77&&m<139){
+    d[i]=r;d[i+1]=.48*r;d[i+2]=.5*r;
+   }else if(b>r+13&&b>=m-6&&b<175){
+    const f=Math.min(1.12,(r+m+b)/196);
+    let col=y>=134?[176,55,116]:[239,123,179];
+    for(let j=0;j<3;j++)d[i+j]=col[j]*f
+   }
+  }
+  g.putImageData(pic,0,0);cels.set(key,c);return c
+ }
+ const k=id+'-'+frame;
+ if(!cels.has(k))cels.set(k,TasukiStride.cel(id,frame>>1,frame&1,original(frame>>1),original(0),false,original(4)));
+ return cels.get(k)
+}
+function race(g,w,h,pos){
+ const frame=Math.floor(pos)%16,id=views[view],im=renderPose(id,frame);
+ g.fillStyle='#d7dfde';g.fillRect(0,0,w,h);
+ const sz=Math.min(h*.83,w*1.03),x=w*.5,y=h*.9;
+ if(source.naturalWidth&&view===2){
+  const sc=Math.max(w/1400,h/500);
+  const offset=(w-1530*sc)*.5;
+  g.drawImage(source,3,516,1530,505,offset,0,1530*sc,h)
+ }else{
+  const grad=g.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'#d4e2ed');grad.addColorStop(.54,'#f7f2e6');grad.addColorStop(.55,'#b4b2af');grad.addColorStop(1,'#666a70');
+  g.fillStyle=grad;g.fillRect(0,0,w,h);
+  g.fillStyle='#ffffffb3';for(let side of [-1,1]){g.beginPath();g.moveTo(x+.12*w*side,h*.55);g.lineTo(x+.54*w*side,h);g.lineTo(x+.58*w*side,h);g.closePath();g.fill()}
+ }
+ if(!im)return;
+ g.save();g.translate(x,y);g.scale(sz/300,sz/300);
+ g.save();g.scale(1,.12);const sh=g.createRadialGradient(0,0,1,0,0,85);
+ sh.addColorStop(0,'#1621349c');sh.addColorStop(1,'#16213400');g.fillStyle=sh;g.fillRect(-85,-85,170,170);g.restore();
+ g.drawImage(im,-im.width/2,-300-TasukiStride.rise(pos/16)*166.67);
+ g.restore();
+}
 function draw(){
+ if(!opt)return;
  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2.5);
  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);
- TasukiExchange.frame(ctx,w,h,t/1000,opt);
- const label=TasukiExchange.label(opt,t/1000);
+ const stride=opt.kind==='run';
+ if(stride)race(ctx,w,h,t);else TasukiExchange.frame(ctx,w,h,t/1000,opt);
+ const label=stride?names[view]+'　'+(Math.floor(t)+1)+' / 16':TasukiExchange.label(opt,t/1000);
  if($('#caption').textContent!==label)$('#caption').textContent=label;
- seek.value=t;
+ seek.value=stride?Math.floor(t):t;
 }
 function playing(b){run=b;$('#play').textContent=run?'一時停止':'▶ 再生'}
 function choose(kind){
- opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#f08a24',uniform:['#f08a24','#ffffff','split','#f08a24'],clean:true};t=-2400;
- for(const id of ['water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
- $('#place').textContent=kind==='water'?'4区　10km地点':'4区 → 5区';
- playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw();
+ const stride=kind==='run';
+ opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#ef7bb3',uniform:['#ef7bb3','#ffffff','solid','#c65358'],appearance:sample,clean:true};
+ seek.min=stride?0:-2400;seek.max=stride?15:3020;t=stride?0:-2400;
+ $('#angles').hidden=!stride;$('#contact').hidden=stride;
+ for(const id of ['run','water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
+ $('#place').textContent=stride?'走行フォーム':kind==='water'?'4区　10km地点':'4区 → 5区';
+ playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw()
 }
 $('#play').onclick=()=>playing(!run);
 $('#slow').onclick=()=>{$('#slow').setAttribute('aria-pressed',slow=!slow)};
 $('#contact').onclick=()=>{playing(false);t=0;draw()};
 seek.oninput=()=>{playing(false);t=+seek.value;draw()};
-for(const id of ['water','relay'])$('#'+id).onclick=()=>{location.hash=id;choose(id)};
-onhashchange=()=>choose(location.hash==='#water'?'water':'relay');
+function step(n){playing(false);t=opt.kind==='run'?(Math.floor(t)+n+16)%16:Math.max(-2400,Math.min(3020,t+n*1000/30));draw()}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+for(const id of ['run','water','relay'])$('#'+id).onclick=()=>{if(location.hash!=='#'+id)location.hash=id;else choose(id)};
+function angle(i){
+ view=i;[...$('#angles').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));draw()
+}
+names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>angle(i);$('#angles').append(b)});
+angle(2);
+onhashchange=()=>choose(location.hash==='#water'?'water':location.hash==='#run'?'run':'relay');
 onresize=draw;
 onhashchange();
 function tick(now){
- if(run){t+=Math.min((now-prev)||0,80)*(slow?.33:1);if(t>3020)t=-2400;draw()}
+ if(run){
+  const dt=Math.min((now-prev)||0,80)*(slow?.333:1);
+  if(opt.kind==='run')t=(t+dt*.025)%16;
+  else {t+=dt;if(t>3020)t=-2400}
+  draw()
+ }
  prev=now;requestAnimationFrame(tick)
 }
 requestAnimationFrame(tick);
 </script></body></html>
-
