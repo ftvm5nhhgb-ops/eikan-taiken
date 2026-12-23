@@ -3,7 +3,7 @@
   'use strict';
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'office.css?v=run24b';
+  css.href = 'office.css?v=ink24';
   document.head.append(css);
 
   const DAY = 86400000;
@@ -252,34 +252,27 @@
       if(!ctx)return;
       ctx.drawImage(img,x*side+2,y*h+2,side-4,h-4,0,0,size,size);
       const px=ctx.getImageData(0,0,size,size),d=px.data;
-      // Remove only the connected backdrop on each side of the portrait.
-      for(let row=0;row<size;row++)for(const dir of [1,-1]){
-        const at=4*(size*row+(dir===1?0:size-1));
-        const sample=4*(size*Math.min(row,112)+(dir===1?4:size-5));
-        for(let i=0;i<size*.46;i++){
-          const k=at+dir*i*4;
-          const distance=Math.abs(d[k]-d[sample])+Math.abs(d[k+1]-d[sample+1])+Math.abs(d[k+2]-d[sample+2]);
-          if(distance>88)break;
-          d[k+3]=Math.max(0,distance-38)*5;
+      // Preserve the artist's entire portrait, including the original neck,
+      // collarbones, shoulder contour and singlet. Remove only the sage backing.
+      const kit=getComputedStyle(cell).getPropertyValue('--kit-color').trim();
+      const trim=/^#[0-9a-f]{6}$/i.test(kit)?[1,3,5].map(i=>parseInt(kit.slice(i,i+2),16)):[39,70,88];
+      for(let row=0;row<size;row++){
+        for(let col=0;col<size;col++){
+          const k=(row*size+col)*4,r=d[k],g=d[k+1],b=d[k+2];
+          const sage=Math.hypot(r-187,g-201,b-174);
+          if(sage<49&&g>=r-2&&g>=b+6){
+            d[k+3]=Math.max(0,Math.min(255,(sage-31)*14));continue;
+          }
+          if(row>size*.77 && g>r+13 && g>b-5 && g<142 && r<125){
+            const light=Math.min(1.35,(r+g+b)/167);
+            for(let j=0;j<3;j++)d[k+j]=(trim[j]*light*.67+d[k+j]*.33);
+          }
         }
       }
       ctx.putImageData(px,0,0);
-      const kit=getComputedStyle(cell).getPropertyValue('--kit-color').trim();
       const bust=document.createElement('span');bust.className='run-bust';
       bust.setAttribute('aria-hidden','true');
-      bust.style.setProperty('--trim',/^#[0-9a-f]{3,8}$/i.test(kit)?kit:'#efb63a');
       bust.append(sprite);
-      bust.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 340 174" fill="none" stroke-linejoin="round">
-        <path fill="#d3dae6" d="M133 27L171 43L207 24L178 77L143 64Z"/>
-        <path fill="#202f49" stroke="#101829" stroke-width="3" d="M5 174L22 95Q25 77 47 69L109 42L112 7L134 16L169 67L210 16L227 7L232 40L295 67Q318 76 321 103L336 174Z"/>
-        <path fill="#415677" d="M21 105Q26 80 53 69L115 44L159 79L114 59L60 85L44 141L49 93ZM230 46L298 70L314 91L287 80L291 108L274 82L227 60L184 78Z"/>
-        <path fill="#111d30" d="M43 174L63 91L60 153L75 136L72 174ZM279 174L272 93L301 170L286 149L290 174ZM111 8L137 22L169 66L208 23L228 8L209 48L169 79L129 48Z"/>
-        <path stroke="var(--trim)" stroke-width="7" d="M22 92L33 81L110 48L150 81M319 92L304 79L230 47L187 81"/>
-        <path stroke="#bbcada" stroke-width="2" d="M109 11L117 38L169 80L224 38L228 11M169 80L169 174"/>
-        <path stroke="#111c32" stroke-width="4" d="M174 79L174 174"/>
-        <path fill="#d3deea" d="M166 82h7v17h-7zM211 114l30-9-12 9z"/>
-        <path fill="var(--trim)" d="M211 118l26-2-16 5z"/>
-      </svg>`);
       face.append(bust);face.classList.add('run-cut');
     };
     img.src=url;
