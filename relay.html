@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>栄冠への襷｜中継所と給水</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#091425;color:#f6f7f9;font:14px system-ui,sans-serif}body{max-width:850px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom))}
+header,.buttons,.caption{display:flex;align-items:center;justify-content:space-between;gap:7px}
+header{border-bottom:1px solid #2d4058;padding-bottom:13px}
+b{color:#ffe296;font:italic 900 21px serif}a{color:#f9da88;text-decoration:none;font-weight:700;padding:8px}
+button{background:#1a2d46;padding:10px 9px;min-height:43px;font:inherit;font-weight:700;color:#d7e4f6;border:1px solid #3a4e6c;border-radius:10px;flex:1;touch-action:manipulation;cursor:pointer}
+button[aria-pressed=true]{color:#1b2939;background:#f7d58c;border-color:#f7d58c}
+nav{margin-block:16px}section{background:#122139;border:1px solid #304661;overflow:hidden;border-radius:14px}
+canvas{display:block;width:100%;aspect-ratio:1.12;background:#192639}
+.caption{padding:15px 13px 0}#caption{font-size:15px;font-weight:800}small{color:#abc2d8;font-weight:600}
+input{width:100%;accent-color:#fbd784;margin:0;height:44px;cursor:pointer}
+.controls{padding:2px 12px 14px}
+#play{background:#b5342c;border-color:#e06746;color:white}
+footer{text-align:center;color:#b3c4d9;margin-top:17px;font-size:12px}
+@media(min-width:610px),(orientation:landscape){canvas{aspect-ratio:16/9}}
+@media(orientation:landscape) and (max-height:540px){header,footer{display:none}body{padding:5px;display:grid;grid-template-columns:120px 1fr;gap:10px}nav.buttons{flex-direction:column;justify-content:center}nav button{flex:none;width:100%}canvas{height:calc(100dvh - 164px);width:100%}}
+</style></head>
+<body><header><b>栄冠への襷</b><a href="./">体験版を遊ぶ ›</a></header>
+<nav class="buttons"><button id="relay">襷渡し</button><button id="water">給水</button></nav>
+<section><canvas aria-label="駅伝の受け渡しの再生画面"></canvas>
+<div class="caption"><small id="place"></small><span id="caption"></span></div>
+<div class="controls"><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
+<div class="buttons"><button id="play">一時停止</button><button id="contact">手元で停止</button><button id="slow" aria-pressed="false">スロー</button></div></div></section>
+<footer>バーを動かして、受け渡しの瞬間を確認できます。</footer>
+<script src="exchange.js?v=1"></script>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
+let opt,prev,t=-2400,run=true,slow=false;
+function draw(){
+ const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2.5);
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);
+ TasukiExchange.frame(ctx,w,h,t/1000,opt);
+ const label=TasukiExchange.label(opt,t/1000);
+ if($('#caption').textContent!==label)$('#caption').textContent=label;
+ seek.value=t;
+}
+function playing(b){run=b;$('#play').textContent=run?'一時停止':'▶ 再生'}
+function choose(kind){
+ opt={kind,leg:4,km:10,clean:true};t=-2400;
+ for(const id of ['water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
+ $('#place').textContent=kind==='water'?'4区　10km地点':'4区 → 5区';
+ playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw();
+}
+$('#play').onclick=()=>playing(!run);
+$('#slow').onclick=()=>{$('#slow').setAttribute('aria-pressed',slow=!slow)};
+$('#contact').onclick=()=>{playing(false);t=0;draw()};
+seek.oninput=()=>{playing(false);t=+seek.value;draw()};
+for(const id of ['water','relay'])$('#'+id).onclick=()=>{location.hash=id;choose(id)};
+onhashchange=()=>choose(location.hash==='#water'?'water':'relay');
+onresize=draw;
+onhashchange();
+function tick(now){
+ if(run){t+=Math.min((now-prev)||0,80)*(slow?.33:1);if(t>3020)t=-2400;draw()}
+ prev=now;requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick);
+</script></body></html>
