@@ -3,7 +3,7 @@
   'use strict';
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'office.css?v=3fb467';
+  css.href = 'office.css?v=run24b';
   document.head.append(css);
 
   const DAY = 86400000;
@@ -38,16 +38,19 @@
     return (daily?'今日':'今週')+'は故障者なしです。'+(next ? (next.short||next.name)+'に向けて、練習の強さを決めましょう。':'次の目標に合わせて、練習を組みましょう。');
   }
 
-  function managerFace(manager) {
+  function managerFace(manager, mood='smile') {
     if (!manager) return '';
     const portrait = window.Portrait;
     const key = manager.art || portrait?.managerKey?.(manager);
     const gender = key==='illust_m' ? 'm' : key==='illust_f' ? 'f' : portrait?.gender?.(manager.name);
+    if(key!=='svg' && !window.TASUKI_CUSTOM?.[manager.id] && !window.MANAGER_IMAGES?.[gender] &&
+       (mood==='happy'||mood==='worried'||mood==='serious') && (gender==='f'||gender==='m'))
+      return '<span class="run-staff '+gender+(mood==='happy'?' up':'')+'"></span>';
     const art = window.TASUKI_ART?.[key];
     const src = window.TASUKI_CUSTOM?.[manager.id] || window.MANAGER_IMAGES?.[gender] || art?.src;
     if (key!=='svg' && typeof src==='string' && /^data:image\//i.test(src))
       return '<img src="'+esc(src)+'" alt="">';
-    return portrait?.svg?.(manager.id,{kind:'manager',label:esc(manager.name),mood:'smile'}) || '';
+    return portrait?.svg?.(manager.id,{kind:'manager',label:esc(manager.name),mood}) || '';
   }
 
   function runners(team, state, risks, fresh, month) {
@@ -90,7 +93,14 @@
     const left = next ? Math.ceil((next.date-state.date)/DAY) : 0;
     const report = message({due,injured,returning,tired,next,left,fresh,month,daily});
     const goal = hero.querySelector('.ek-hero-t em')?.textContent || '';
+    const hour=new Date().getHours();
+    const light=hour<5||hour>=19?'night':hour<8?'dawn':hour>=16?'sunset':'day';
+    const mood=injured.length||tired.length?'worried':next&&left<4?'serious':team.morale>=80?'happy':'smile';
+    const honors=[['izumo','出雲路'],['alljapan','伊勢路'],['hakone','箱根路'],['triple','三冠']]
+      .filter(([k])=>team.wins?.[k]>0).map(([k,label])=>'<span>'+label+' '+n(team.wins[k])+'回</span>').join('');
     const box = document.createElement('section');
+    box.dataset.light=light;
+    box.dataset.mood=mood;
     box.className = 'ds-desk';
     box.setAttribute('aria-label','監督室');
     box.style.setProperty('--school',/^#[\da-f]{6}$/i.test(team.color)?team.color:'#e9c46a');
@@ -106,8 +116,9 @@
         <div class="ds-uni"><div><small>監督${Math.max(1,year-(state.startYear||year)+1)}年目</small>
           <h1>${esc(team.name)}</h1></div></div>
       </div>
+      ${honors?'<button class="ds-honors" data-desk="history" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2h14v2h4q0 9-7 9l-3 3v3h5v3H6v-3h5v-3l-3-3Q1 13 1 4h4zm0 4H3q0 4 4 5zm14 0-2 5q4-1 4-5"/></svg>'+honors+icon('arrow')+'</button>':''}
       <div class="ds-slip">
-        <div class="ds-mgr" aria-hidden="true">${managerFace(manager)}</div>
+        <div class="ds-mgr" aria-hidden="true">${managerFace(manager,mood)}</div>
         <div><div class="ds-line"><b>${manager?'主務　'+esc(manager.name):'チーム報告'}</b><time>${md(today)}</time></div>
         <p>${esc(report)}</p></div>
       </div>
@@ -118,7 +129,7 @@
         <b>${due?'本日の手続きを確認':daily?'今日の練習を確認':'今週の練習を選ぶ'}</b>${icon('arrow')}
       </button>
       <div class="ds-nav">${quick('team','選手')}${quick('scout','スカウト')}${quick('todo','予定')}${quick('history','歴史館')}</div>
-      ${next||goal?`<button type="button" class="ds-next" data-desk="calendar">
+      ${next||goal?`<button type="button" class="ds-next${next&&left<=7?' soon':''}" data-desk="calendar">
         <span>${next?md(new Date(next.date)):'目標'}</span>
         <b>${esc(next?(next.short||next.name):goal)}</b>
         <strong>${next?(left?'あと'+left+'日':'本日'):''}</strong>${icon('arrow')}</button>`:''}
@@ -153,6 +164,25 @@
         else window.__bpwNav?.(action);
       }
     });
+    const museum=main.querySelector('.hx-hub');
+    if(museum && Array.isArray(state.history)){
+      const results=[];
+      for(const race of state.history){
+        if(!race || race.parent || !['izumo','alljapan','hakone'].includes(race.kind))continue;
+        const finish=race.teams?.find(t=>t.id===state.playerId);
+        if(!finish || finish.dnf || ![1,2,3].includes(finish.rank))continue;
+        const label=race.name||({izumo:'出雲路',alljapan:'伊勢路',hakone:'箱根路'})[race.kind];
+        const date=new Date(race.date);
+        const stamp=Number.isFinite(+date)?date.getUTCFullYear()+'年'+md(date):'';
+        results.push('<li><small>'+esc(stamp)+'</small><b>'+esc(label)+'</b><strong>'+['','優勝','準優勝','第3位'][finish.rank]+'</strong><span>'+esc(team.name)+'</span></li>');
+      }
+      if(results.length){
+        const gallery=document.createElement('section');
+        gallery.className='run-gallery';
+        gallery.innerHTML='<b>三大駅伝の賞状</b><ul>'+results.join('')+'</ul>';
+        museum.querySelector('.hx-hub-t')?.after(gallery);
+      }
+    }
     hero.before(box);
     main.classList.add('ds-ready');
   }
@@ -167,6 +197,186 @@
       console.warn('監督室を標準表示に戻しました',err);
     }
   }
+    // The event renderer owns the dialogue and choices. Only extend its artwork.
+  function season(){
+    const date=window.__bpwState?.()?.date;
+    return date==null?1:Math.floor((new Date(date).getUTCMonth()+1)%12/3);
+  }
+  function scene(card){
+    if(card.dataset.venue)return;
+    const story=card.querySelector('.ev2-st'),face=story?.querySelector('.ev2-f');
+    if(!face)return;
+    const text=story.textContent+card.querySelector('.ev2-k').textContent;
+    const venue=/監督室|職員室/.test(text)?'office':/寮|門限|部屋|食堂|同室|消灯|夜更かし/.test(text)?'dorm':
+      /練習|トラック|グラウンド|競技場|合宿|走り|記録会|試合|レース/.test(text)||card.matches('.c-nds,.c-rival')?'field':'office';
+    card.dataset.venue=venue;
+    const wall=document.createElement('div');
+    wall.className='run-wall run-s'+season();
+    wall.setAttribute('aria-hidden','true');
+    story.prepend(wall);
+    const cell=face.querySelector('.portrait-cell');
+    if(cell)drawRunner(face,cell);
+    for(const hint of card.querySelectorAll('.ev2-ch i')){
+      if(hint.textContent==='雰囲気↑')hint.textContent='士気↑';
+    }
+    for(const line of card.querySelectorAll('.ev2-res li')){
+      const m=line.textContent.match(/^チームの(?:士気|雰囲気)\s*(\d+)\s*→\s*(\d+)$/);
+      if(!m)continue;
+      const [,from,to]=m;
+      const gain=+to-+from;
+      line.textContent='チームの士気　'+from+' → '+to;
+      line.classList.add('run-morale');
+      const label=document.createElement('b');
+      label.textContent=(gain>0?'+':'')+gain;
+      const meter=document.createElement('span');
+      meter.style.setProperty('--start',from+'%');meter.style.setProperty('--finish',to+'%');
+      if(gain<0)line.classList.add('negative');
+      line.append(label,meter);
+    }
+  }
+  // Draw the current expression from the game's 4 x 4 portrait sheet.
+  // Keep the normal portrait visible when custom art or the canvas is unavailable.
+  function drawRunner(face,cell){
+    const url=getComputedStyle(cell).backgroundImage.match(/^url\("?(data:image\/[^"]+?)"?\)$/)?.[1];
+    if(!url)return;
+    const img=new Image();
+    img.onload=()=>{
+      if(!face.isConnected)return;
+      const size=224,side=img.width/4,h=img.height/4;
+      const x=Math.round(parseFloat(cell.style.backgroundPositionX)*.03);
+      const y=Math.round(parseFloat(cell.style.backgroundPositionY)*.03);
+      if(!Number.isInteger(x)||!Number.isInteger(y))return;
+      const sprite=document.createElement('canvas');
+      sprite.width=sprite.height=size;
+      const ctx=sprite.getContext('2d');
+      if(!ctx)return;
+      ctx.drawImage(img,x*side+2,y*h+2,side-4,h-4,0,0,size,size);
+      const px=ctx.getImageData(0,0,size,size),d=px.data;
+      // Remove only the connected backdrop on each side of the portrait.
+      for(let row=0;row<size;row++)for(const dir of [1,-1]){
+        const at=4*(size*row+(dir===1?0:size-1));
+        const sample=4*(size*Math.min(row,112)+(dir===1?4:size-5));
+        for(let i=0;i<size*.46;i++){
+          const k=at+dir*i*4;
+          const distance=Math.abs(d[k]-d[sample])+Math.abs(d[k+1]-d[sample+1])+Math.abs(d[k+2]-d[sample+2]);
+          if(distance>88)break;
+          d[k+3]=Math.max(0,distance-38)*5;
+        }
+      }
+      ctx.putImageData(px,0,0);
+      const kit=getComputedStyle(cell).getPropertyValue('--kit-color').trim();
+      const bust=document.createElement('span');bust.className='run-bust';
+      bust.setAttribute('aria-hidden','true');
+      bust.style.setProperty('--trim',/^#[0-9a-f]{3,8}$/i.test(kit)?kit:'#efb63a');
+      bust.append(sprite);
+      bust.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 340 174" fill="none" stroke-linejoin="round">
+        <path fill="#d3dae6" d="M133 27L171 43L207 24L178 77L143 64Z"/>
+        <path fill="#202f49" stroke="#101829" stroke-width="3" d="M5 174L22 95Q25 77 47 69L109 42L112 7L134 16L169 67L210 16L227 7L232 40L295 67Q318 76 321 103L336 174Z"/>
+        <path fill="#415677" d="M21 105Q26 80 53 69L115 44L159 79L114 59L60 85L44 141L49 93ZM230 46L298 70L314 91L287 80L291 108L274 82L227 60L184 78Z"/>
+        <path fill="#111d30" d="M43 174L63 91L60 153L75 136L72 174ZM279 174L272 93L301 170L286 149L290 174ZM111 8L137 22L169 66L208 23L228 8L209 48L169 79L129 48Z"/>
+        <path stroke="var(--trim)" stroke-width="7" d="M22 92L33 81L110 48L150 81M319 92L304 79L230 47L187 81"/>
+        <path stroke="#bbcada" stroke-width="2" d="M109 11L117 38L169 80L224 38L228 11M169 80L169 174"/>
+        <path stroke="#111c32" stroke-width="4" d="M174 79L174 174"/>
+        <path fill="#d3deea" d="M166 82h7v17h-7zM211 114l30-9-12 9z"/>
+        <path fill="var(--trim)" d="M211 118l26-2-16 5z"/>
+      </svg>`);
+      face.append(bust);face.classList.add('run-cut');
+    };
+    img.src=url;
+  }
+
+  function recap(sum){
+    const group=sum.querySelector('.t22-gain');
+    const heading=group?.querySelector('.t22-gh');
+    if(heading&&!heading.dataset.scoped&&group.querySelector('.t22-fl')){
+      heading.dataset.scoped='1';
+      const cells=group.querySelectorAll('.t22-f');
+      heading.querySelector('b').textContent='A班の練習成果';
+      const label=heading.querySelector('span');
+      label.textContent=label.textContent.replace('伸びた人 ','成長 ')+' / '+cells.length+'人';
+      group.querySelector('.t22-gt small').textContent='表示中の合計';
+      const grid=group.querySelector('.t22-fl');
+      if(grid){
+        const more=document.createElement('details');more.className='run-more';
+        more.innerHTML='<summary>選手別の伸び</summary>';
+        grid.before(more);more.append(grid);
+      }
+    }
+    const first=sum.querySelector('.gb-r');
+    let team=sum.querySelector('.qu-growth');
+    const entries=sum.closest('.hm-ov')?._G?.rows;
+    if(!team&&entries?.length&&!sum.classList.contains('race')){
+      team=document.createElement('p');team.className='qu-growth';
+      team.textContent=entries.length+'人が成長';
+      sum.querySelector('.sr-h').after(team);
+    }
+    if(team&&!team.dataset.scope){
+      team.dataset.scope='team';
+      team.textContent='チーム全体　'+team.textContent.split('／')[0].trim();
+    }
+    if(first&&!sum.querySelector('.run-star')){
+      const block=document.createElement('section');block.className='run-star';
+      const rank=first.querySelector('.gb-tag.up');
+      const player=first.querySelector('.gb-t b');
+      const amount=first.querySelector('.gb-bar em'),skill=first.querySelector('.gb-t small');
+      const pic=first.querySelector('.gb-f');
+      if(player&&pic&&amount){
+        const portrait=pic.cloneNode(true);
+        portrait.className='run-photo';portrait.setAttribute('aria-hidden','true');
+        block.innerHTML='<div><small>今週の注目選手</small><strong></strong><span></span></div><div class="run-delta"><b></b><em></em></div>';
+        block.prepend(portrait);
+        block.querySelector('strong').textContent=player.textContent;
+        block.querySelector('div span').textContent=skill?.textContent||'';
+        block.querySelector('.run-delta b').textContent=amount.textContent;
+        block.querySelector('.run-delta em').textContent=rank?.textContent||first.querySelector('.gb-tag')?.textContent||'';
+        if(rank)block.classList.add('promoted');
+        sum.querySelector('.sr-h').after(block);
+      }
+    }
+    const review=sum.querySelector('.ct-review');
+    if(review&&!review.dataset.compact){
+      review.dataset.compact='1';
+      const note=review.querySelector('.ct-next');
+      if(note?.textContent.startsWith('主力の伸び'))review.querySelector('details')?.append(note);
+    }
+    if(!sum.classList.contains('race') && !sum.querySelector('.run-deep')){
+      const extra=Array.from(sum.querySelectorAll(':scope > .tb,:scope > .gb'));
+      if(extra.length){
+        const more=document.createElement('details');more.className='run-deep run-more';
+        more.innerHTML='<summary>チームの力・成長の詳細</summary>';
+        extra[0].before(more);more.append(...extra);
+      }
+    }
+  }
+  function guide(){
+    const panel=document.getElementById('t04t');
+    if(!panel)return;
+    const team=window.__bpwState?.() && window.__repHooks?.own?.();
+    const manager=team?.managers?.find(m=>m.id===team.representative)||team?.managers?.[0];
+    if(!manager)return;
+    for(const b of panel.querySelectorAll('.t4-bub .m>b,.t4-say b')){
+      if(b.dataset.staff===manager.id||b.firstChild?.nodeType!==3)continue;
+      b.dataset.staff=manager.id;
+      b.firstChild.nodeValue='主務　'+manager.name;
+      const f=b.closest('.t4-bub,.t4-say').querySelector('.f');
+      if(f)f.innerHTML=managerFace(manager,document.querySelector('.ds-desk')?.dataset.mood||'smile');
+    }
+  }
+  const upgrades='.ev2,.sr-sum,.t22-gain,.gb-r,.qu-growth,.ct-review,.t4-bub,.t4-say,.ds-desk';
+  const decorate=()=>{
+    document.querySelectorAll('.arc-card.ev2:not([data-venue])').forEach(scene);
+    document.querySelectorAll('.hm-ov .sr-sum').forEach(recap);
+    guide();
+  };
+  new MutationObserver(batch=>{
+    for(const change of batch)for(const node of change.addedNodes){
+      if(node.nodeType===1&&(node.matches(upgrades)||(node.firstElementChild&&node.querySelector(upgrades)))){
+        decorate();return;
+      }
+    }
+  }).observe(document.body,{childList:true,subtree:true});
+  decorate();
+
   const root = document.getElementById('app');
   if (root) {
     const observer = new MutationObserver(changes=>{
@@ -469,8 +679,24 @@
       const byId=new Map(team.athletes.map(a=>[a.id,a]));
       if(!f.active.every(id=>byId.has(id))||!f.members.every(a=>byId.has(a.id)))return '';
       const box=el('section','ct-review','');
-      const line=(a,b,c)=>{const row=el('div','ct-line','');row.append(el('span','',a),el('span','',b),el('b','',c));box.append(row)};
-      line(name+'・'+f.intensity,'予測','今週の結果');
+      const line=(a,b,c)=>{
+        const row=el('div','ct-line');
+        row.append(el('span','',a),el('span','',b),el('b','',c));
+        if(box.children.length && !a.startsWith('怪我')){
+          const values=[b,c].map(parseFloat);
+          const cap=['達成率','平均疲労'].includes(a)?100:Math.max(4,...values.map(Math.abs));
+          const scale=el('div','run-scale');
+          scale.setAttribute('aria-hidden','true');
+          for(const v of values){
+            const bar=el('i',v<0?'negative':'');
+            bar.style.width=Math.min(100,100*Math.abs(v)/cap)+'%';
+            scale.append(bar);
+          }
+          row.append(scale);
+        }
+        box.append(row);
+      };
+      line(name+'・'+f.intensity,'予測','実績');
       if(f.members.length){
         for(const [label,prop,delta] of [['スピード','speed','ds'],['持久力','stamina','dt']]){
           line(label,signed(mean(f.members,a=>a[delta])),signed(mean(f.members,a=>byId.get(a.id)[prop]-a[prop])));
@@ -484,13 +710,13 @@
         line('達成率',f.completion+'%',actual+'%');
       }
       if(Array.isArray(report.wk.newInj)){
-        line('怪我',riskText(f),report.wk.newInj.filter(a=>f.active.includes(a.id)).length+'人');
+        line('怪我（確率／人数）',riskText(f),report.wk.newInj.filter(a=>f.active.includes(a.id)).length+'人');
       }
       const hurt=(report.wk.newInj||[]).filter(a=>f.active.includes(a.id));
       const peak=f.members.map(m=>({name:m.name,gain:byId.get(m.id).speed-m.speed+byId.get(m.id).stamina-m.stamina})).sort((a,b)=>b.gain-a.gain)[0];
       const note=hurt.length?'怪我が出ました。選手の状態を確認しましょう。':
         end>=40?'疲れが残っています。次週は調整も検討しましょう。':
-        peak?.gain>.005?'主力で一番伸びた選手　'+peak.name+'　2能力合計 '+signed(peak.gain):'次週に向けて、選手の調子を確認しましょう。';
+        peak?.gain>.005?'主力の伸び　'+peak.name+'　2能力合計 '+signed(peak.gain):'次週に向けて、選手の調子を確認しましょう。';
       box.append(el('div','ct-next',note));
       const more=el('details','','');
       more.append(el('summary','','数字の見方'),el('small','','伸びは主力'+f.members.length+'人の平均。達成率は各選手の練習完遂率の平均。怪我は1人以上出る確率と実際の人数です。'));
@@ -579,13 +805,13 @@
  <button id="detailsMode">カード表示・詳細設定へ</button><details><summary>グラフの見方</summary>
  <p>白い線は「標準」の予測。達成率は長いほど、疲労と怪我リスクは短いほど好ましい数値です。強さは軽めを0、追い込みを100とした目盛りです。本数や距離は段階的に変わります。</p>
  <p>伸びは主力選手の平均、達成率は練習1回ごとの完遂確率を選手ごとに平均したもの、疲労は練習前と後の平均です。怪我はチームのうち少なくとも1人が怪我をする確率です。選手別では本人の確率を表示します。</p>
- <p>棒の上限は、伸びがチーム＋4、個人＋11。達成率と疲労は100、怪我はチーム30％、個人2％です。値は表示時に丸めています。休養中の達成率は「—」です。</p>
+ <p>棒の上限は、伸びがチーム＋4、個人＋11。達成率・疲労・怪我リスクは100が上限です。チームの怪我リスクは、1人以上が怪我をする確率です。値は表示時に丸めています。休養中の達成率は「—」です。</p>
  </details>
 </div>
 <dialog id="players"><header><b>選手別の予測</b><button class="close">閉じる</button></header>
 <div id="head"></div>
 <div id="person"><button id="prev" aria-label="前の選手">‹</button><div id="identity"></div><button id="next" aria-label="次の選手">›</button></div>
-<div id="pchart"></div><p class="key">白線は標準　／　怪我の棒は最大2％</p>
+<div id="pchart"></div><p class="key">白線は標準　／　本人の怪我リスクは0〜100％</p>
 <div class="teamhead"><b>部員 28人</b><select aria-label="選手の並び順" id="sort"><option value="main">主力から</option><option value="grow">伸びが大きい順</option><option value="risk">怪我リスク順</option><option value="fat">疲労が高い順</option><option value="done">達成率が低い順</option></select></div>
 <div id="roster"></div>
 <div id="solo"></div>
@@ -662,7 +888,7 @@ const config=[['speed','スピード','#ff9889'],['endurance','持久力','#7de1
 function graph(host,individual=false){
  const nodes=config.map(([id,label,color])=>{
   const row=document.createElement('div');row.className='metric';row.dataset.id=id;
-  row.innerHTML='<span>'+label+(id==='risk'?'<small class="riskScale">'+(individual?'本人・0〜2%':'チーム・0〜30%')+'</small>':'')+'</span><div class="meter" aria-hidden="true"><i></i><em></em></div><b></b>';
+  row.innerHTML='<span>'+label+(id==='risk'?'<small class="riskScale">'+(individual?'本人・0〜100%':'1人以上・0〜100%')+'</small>':'')+'</span><div class="meter" aria-hidden="true"><i></i><em></em></div><b></b>';
   host.append(row);
   return {id,color,row,num:row.lastElementChild,mark:row.querySelector('em')};
  });
@@ -671,7 +897,7 @@ function graph(host,individual=false){
   for(const {id:key,color,row,num,mark} of nodes){
    row.hidden=key==='grit'&&(chosen!==4||individual);
    if(row.hidden)continue;
-   const n=f[key],max=key==='risk'?(individual?2:30):['fat','done'].includes(key)?100:individual?11:4;
+   const n=f[key],max=['risk','fat','done'].includes(key)?100:individual?11:4;
    const percent=x=>Math.min(1,Math.max(0,(x||0)/max));
    row.style.setProperty('--tone',key==='done'&&n!=null&&round(n)<70?'#ffb77d':key==='fat'&&n>=65?'#ff9283':color);
    row.style.setProperty('--v',percent(n));
@@ -726,11 +952,11 @@ function showPerson(){
 $('sort').onchange=showPerson;
 for(const [id,n] of [['prev',-1],['next',1]])$(id).onclick=()=>{const arr=ordered();selectPlayer(arr[(arr.indexOf(person)+n+arr.length)%arr.length])};
 const statSpec={
- done:['達成率',100,'#78d4ff'],fat:['練習後の疲労',100,'#ffc978'],risk:['怪我リスク',30,'#ff9688'],grow:['伸びの合計',22,'#7de1bb']
+ done:['達成率',100,'#78d4ff'],fat:['練習後の疲労',100,'#ffc978'],risk:['怪我リスク',100,'#ff9688'],grow:['伸びの合計',22,'#7de1bb']
 };
 function paintRow(row,f,key,individual){
  const [label,max,tone]=statSpec[key];
- const n=key==='grow'?f.speed+f.endurance:f[key],top=individual&&key==='risk'?2:max;
+ const n=key==='grow'?f.speed+f.endurance:f[key],top=max;
  const color=n==null?'#c2cde3':key==='done'&&round(n)<70?'#ffb77d':key==='fat'&&n>=65?'#ff9283':tone;
  row.style.setProperty('--tone',color);row.style.setProperty('--v',Math.min(1,Math.max(0,n/top)));
  const value=key==='done'?pct(n):key==='fat'?round(n):key==='grow'?'+'+fmt(n):rsk(n,individual);
@@ -753,7 +979,7 @@ function compareRows(){
  $('table').hidden=!full;$('barList').hidden=full;
  modesNav.forEach((b,i)=>b.setAttribute('aria-pressed',views[i][0]===view));
  $('compareBox').querySelector('.key').textContent=full?'伸びは主力の平均。行を押すと選べます。':
- (view==='done'?'達成率は長いほど完遂しやすい。':view==='fat'?'練習後の疲労は短いほど低くなります。':'チームの怪我リスク。棒の上限は30％。')+'行を押して選択。';
+ (view==='done'?'達成率は長いほど完遂しやすい。':view==='fat'?'練習後の疲労は短いほど低くなります。':'1人以上が怪我をする確率（0〜100％）。')+'行を押して選択。';
  if(full){drawTable();return}
  bars.forEach((row,i)=>{
   row.classList.toggle('on',i===chosen);
