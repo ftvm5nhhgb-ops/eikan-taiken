@@ -57,21 +57,26 @@ function arm(g,c,x,y,el,ey,hx,hy){
  bone(g,c,fore,86,99,102,131,el,ey,hx,hy);
  pivot(g,c,hand,102,131,hx,hy,angle(hx-el,hy-ey)-1.107);
 }
+// Upper arm and forearm in screen degrees, paired with the opposite knee.
+// The wrist stays in front of the elbow even at the back of the swing.
+const swing=[
+ [132,34],[125,26],[116,14],[105,0],[94,-13],[86,-24],[81,-33],[80,-37],
+ [84,-34],[91,-27],[102,-16],[113,-3],[124,11],[134,24],[140,35],[138,39]];
+function pump(g,c,j,x,y){
+ const [u,v]=swing[j&15],a=u*TAU/360,b=v*TAU/360;
+ const ex=x+46*Math.cos(a),ey=y+46*Math.sin(a);
+ arm(g,c,x,y,ex,ey,ex+36*Math.cos(b),ey+36*Math.sin(b));
+}
 function side(g,c,j,kit,shorts){
- const theta=(j-1.8)*TAU/16, swing=Math.cos(theta);
  const rise=[0,0,0,0,1,3,6,4][j&7];
  g.save();g.translate(0,rise);
  lower(g,c,j,false,shorts);
  if(kit){
   cut(g,kit,'M0 0H217V144H98L94 153H0Z');
  }else{
-  const elbow= -2.02+.57*swing;
-  const farX=119+46*Math.cos(elbow),farY=73-46*Math.sin(elbow);
-  arm(g,c,119,73,farX,farY,farX+35*Math.cos(.32-.8*swing),farY+35*Math.sin(.32-.8*swing));
+  pump(g,c,j+8,126,70);
   cut(g,c,'M103 128L110 90L111 83L119 74L106 55L98 0H167V68L151 95L140 108L138 124L129 131L107 130Z');
-  const a=2.09+.48*swing,b=.25+.83*swing;
-  const ex=123+48*Math.cos(a),ey=68+48*Math.sin(a);
-  arm(g,c,123,68,ex,ey,ex+36*Math.cos(b),ey+36*Math.sin(b));
+  pump(g,c,j,123,68);
  }
  g.restore();
 }
