@@ -115,12 +115,12 @@ function paintGroup(g,w,h,t,opt){
  g.restore();
 
  function figure(action,n,foot,kit){
-  let key=A.pick(action,n,dir),v=A.get(key,kit);
+  let key=A.pick(action,n,dir),v=A.get(key,kit,a);
   if(!v)v=A.get(A.pick('run',n,dir),kit);
   if(!v)return;
   const [x,y,d,f]=foot,sx=f*(kit.art?.width||1),sy=f*(kit.art?.height||1);
   return {x,y,d,f,sx,sy,foot,tip:v.hand&&[(v.hand[0]-150)*sx,(v.hand[1]-294)*sy],draw(){
-   g.drawImage(v.c,this.x+(v.l-150)*sx,this.y+(v.t-294)*sy,v.c.width*sx,v.c.height*sy)
+   g.drawImage(v.c,this.x+(v.l-150)*sx,this.y+(v.t-294)*sy,v.c.width*sx/(v.scale||1),v.c.height*sy/(v.scale||1))
   }}
  }
  const first=project([xA,ground,zA]),second=project([xB,ground,zB]);
