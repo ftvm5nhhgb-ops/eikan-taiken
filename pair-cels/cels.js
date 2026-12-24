@@ -6,7 +6,7 @@ const base = document.currentScript?.src || document.baseURI;
 const images={};
 const ready=Promise.all(['relay-0','relay-1','water-0','water-1','race-sides','relay-road'].map(async key=>{
  const im = images[key] = new Image();
- im.src = window.EkidenSheets?.[key] || new URL(key+'.webp',base).href;
+ im.src = window.EkidenSheets?.[key] || new URL(key+'.webp?art=distance2',base).href;
  await im.decode();
 })).then(()=>true,()=>false);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -19,10 +19,10 @@ const plan={
   at:[-.98,-.88,-.77,-.66,-.55,-.445,-.33,-.21,-.075,.08,.19,.30,.43,.58,.73,.9,1.045,1.2]}
 };
 const feet={
- 'relay-0':[316,317,317,628,628,627,938,938,938],
- 'relay-1':[316,316,316,623,623,628,931,932,931],
- 'water-0':[412,411,411,821,818,819,1238,1239,1237],
- 'water-1':[401,402,401,821,824,812,1235,1245,1244]
+ 'relay-0':[320,320,320,628,629,630,938,938,939],
+ 'relay-1':[316,315,316,624,621,629,935,934,934],
+ 'water-0':[411,414,414,825,826,824,1238,1238,1238],
+ 'water-1':[403,404,404,822,828,818,1237,1248,1245]
 };
 // Camera anchor between faces compensates for different offsets within the atlas.
 const anchors={
@@ -36,7 +36,7 @@ function cell(kind,time){
  const step=clamp(at.findIndex(x=>x>time)-1,-1,frames.length-1);
  const i=time<at[0]?0:step<0?frames.length-1:step;
  const n=frames[i],key=kind+'-'+Math.floor(n/9),number=n%9;
- const xx=kind==='relay'?[0,557,1115,1672]:[0,418,836,1254];
+ const xx=kind==='relay'?[0,557,1114,1671]:[0,418,836,1254];
  const yy=kind==='relay'?[0,326,639,941]:[0,421,837,1254];
  const row=Math.floor(number/3),col=number%3;
  return {i,key,n,number,sx:xx[col],sy:yy[row],sw:xx[col+1]-xx[col],sh:yy[row+1]-yy[row]};
@@ -66,17 +66,18 @@ function draw(g,w,h,kind,t){
   g.drawImage(land,w*.5-size*.493,h*.41-size*.48,size,size);
  }
  const s=Math.min(h*(r?.70:.733)/(r?292:388),w*(r?.93:.89)/(r?505:401))*(r?1:.976+.058*prog);
- const x=w*.5+(r?w*(-.045+.087*prog-.047*smooth((t-.1)/.85)):w*.035*smooth((t-.27)/.85));
+ const x=w*.5+(r?w*.082*smooth((1.73-w/h)/.48):0)+(r?w*(-.045+.087*prog-.047*smooth((t-.1)/.85)):w*.035*smooth((t-.27)/.85));
  const y=h*.863;
- const dx=x-anchors[a.key][a.number]*s,dy=y-(feet[a.key][a.number]-a.sy)*s;
+ const sx=s*(r?.956:.938);
+ const dx=x-anchors[a.key][a.number]*sx,dy=y-(feet[a.key][a.number]-a.sy)*s;
  const spread=r?(a.n<6?150:114):99;
  for(const side of [-1,1]){
-  g.save();g.translate(x+side*spread*s,y+s*2);g.scale(s,s*.125);
+  g.save();g.translate(x+side*spread*sx,y+s*2);g.scale(sx,s*.117);
   const shadow=g.createRadialGradient(0,0,0,0,0,90);
   shadow.addColorStop(0,'rgba(22,27,42,.46)');shadow.addColorStop(1,'rgba(22,27,42,0)');
   g.fillStyle=shadow;g.fillRect(-90,-90,180,180);g.restore()
  }
- g.drawImage(im,a.sx,a.sy,a.sw,a.sh,dx,dy,a.sw*s,a.sh*s);
+ g.drawImage(im,a.sx,a.sy,a.sw,a.sh,dx,dy,a.sw*sx,a.sh*s);
  g.restore();return true
 }
 window.EkidenCels={ready,plan,cell,draw};

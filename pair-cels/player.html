@@ -8,20 +8,23 @@
 <div class="scrub"><input id="seek" type="range" min="0" max="16" step="1" value="0" aria-label="コマ送り"><output id="count"></output></div>
 <footer><div class="row"><button id="prev" aria-label="前のコマ">◀︎</button><button id="play">一時停止</button><button id="next" aria-label="次のコマ">▶︎</button><button id="hit">受け渡し</button></div><div class="row"><button data-speed=".25">0.25倍</button><button data-speed=".5">0.5倍</button><button data-speed="1">1倍</button></div></footer>
 <small>場面を選ぶと繰り返し再生します。「受け渡し」で手元に注目するコマに止まります。</small></main>
-<script src="cels.js"></script>
+<script src="cels.js?v=distance2"></script>
 <script>
 const $=q=>document.querySelector(q),screenEl=$('#screen'),g=screenEl.getContext('2d'),film=window.EkidenCels;
 let kind='water',t=0,playing=true,rate=1,then=0,loaded=false,idx=0;
+const portrait=matchMedia("(max-width:760px) and (orientation:portrait)");
 function broadcast(k,t,s=1){
+ const w=portrait.matches?748:960,h=portrait.matches?670:600;
+ if(screenEl.width!==w||screenEl.height!==h){screenEl.width=w;screenEl.height=h}
  const v=film.cell(k,t).i,isR=k==='relay';
- g.fillStyle='#10263b';g.fillRect(0,0,960,600);
- g.save();g.translate(0,60);film.draw(g,960,540,k,t);g.restore();
+ g.fillStyle='#10263b';g.fillRect(0,0,w,h);
+ g.save();g.translate(0,60);film.draw(g,w,h-60,k,t);g.restore();
  g.fillStyle='#f3c46c';g.fillRect(20,15,5,30);
  g.font='bold 24px "Noto Sans CJK JP",sans-serif';g.textBaseline='middle';g.textAlign='left';
  g.fillText(isR?'4区 → 5区':'4区',43,31);
  g.fillStyle='#fff';g.fillText(isR?'小田原中継所　襷渡し':'10 km地点　給水',isR?184:116,31);
  g.fillStyle='#c5e6ec';g.textAlign='right';g.font='bold 21px "Noto Sans CJK JP",sans-serif';
- g.fillText(s===1?'等速　1×':'リプレイ　'+s+'×',934,31);
+ g.fillText(s===1?'等速　1×':'リプレイ　'+s+'×',w-26,31);
  return v
 }
 function refresh(){
@@ -41,5 +44,6 @@ document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{rate=+b.data
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(idx+(e.key==='ArrowLeft'?-1:1))}if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}});
 function tick(now){if(playing){const a=film.plan[kind].at;t+=then?Math.min(.12,(now-then)*.001)*rate:0;
  if(t>a.at(-1)+.23*rate)t=a[0];refresh()}then=now;requestAnimationFrame(tick)}
+window.addEventListener("resize",refresh);
 film.ready.then(r=>{if(!r){$('#status').textContent='画像を読み込めませんでした。';return}$('#status').hidden=true;loaded=true;start('water');requestAnimationFrame(tick)});
 </script></html>
