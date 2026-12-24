@@ -29,11 +29,12 @@ button#contact{padding-inline:1px;white-space:nowrap;font-size:13px}#prev,#next{
 #cameras #spin{flex:1.4}#cameras #leftCam,#cameras #rightCam{flex:.8;font-size:12px}
 @media(max-width:350px){.controls{padding-inline:7px}#cameras button{font-size:12px}}
 @media(orientation:landscape) and (max-height:540px){#cameras{margin-top:4px}canvas{height:calc(100dvh - 208px);min-height:130px}input{height:33px}}
+#glasses{flex:0 0 auto;font-size:12px;min-height:35px;padding:5px 8px;border-radius:18px}#place{font-size:12px}#caption{font-size:13px}.caption{padding:8px 9px 0;gap:3px}@media(max-width:365px){#place{font-size:10px}#glasses{font-size:11px;padding:4px 6px}#caption{font-size:11px}}
 </style></head>
 <body><header><b>栄冠への襷</b><a href="./">体験版を遊ぶ ›</a></header>
 <nav class="buttons"><button id="run">走行</button><button id="water">給水</button><button id="relay">襷渡し</button></nav>
 <section><div id="stage"><canvas tabindex="0" aria-label="駅伝の走行と受け渡しの再生画面"></canvas><div id="bearing" hidden></div></div>
-<div class="caption"><small id="place"></small><span id="caption"></span></div>
+<div class="caption"><small id="place"></small><button type="button" id="glasses" aria-pressed="false">サングラス OFF</button><span id="caption"></span></div>
 <div class="controls"><div class="buttons" id="cameras" role="group" aria-label="カメラの向き" hidden><button id="camLive">中継</button><button id="camFree">360°</button><button id="leftCam" aria-label="左へ45度">−45°</button><button id="rightCam" aria-label="右へ45度">＋45°</button><button id="spin">自動回転</button></div><div id="angles" class="buttons" hidden></div><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
 <div class="buttons"><button id="prev" aria-label="前のコマ">‹</button><button id="play">一時停止</button><button id="contact">受け渡し</button><button id="slow" aria-pressed="false">スロー</button><button id="next" aria-label="次のコマ">›</button></div></div></section>
 <footer>左右の矢印で1コマずつ確認できます。</footer>
@@ -49,7 +50,7 @@ const key=name=>String(name||'').replace(/[\s　]/g,'');
 function seed(s){let h=2166136261;for(let a of key(s))h=Math.imul(h^a.charCodeAt(0),16777619);return (h^h>>>16)>>>0}
 function style(name,custom){
  const h=seed(name),a=custom||{},get=(k,n,d)=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<n?a[k]:d;
- const shoe=get('shoe',8,h%8),tone=get('tone',5,h>>>4&3),cut=get('cut',15,(h>>>8)%15),gear=get('gear',4,[0,0,0,0,0,1,2,3][(h>>>13)%8]),step=get('step',3,(h>>>17)%3),body=get('body',3,(h>>>22)%3);
+ const shoe=get('shoe',8,h%8),tone=get('tone',5,h>>>4&3),cut=get('cut',15,(h>>>8)%15),gear=get('gear',4,0),step=get('step',3,(h>>>17)%3),body=get('body',3,(h>>>22)%3);
  return {shoe,tone,cut,gear,step,body,id:[shoe,tone,cut,gear,step,body].join(''),height:[1,.975,1.034][body],width:[1,1.025,.978][body],rate:[1.56,1.645,1.475][step]};
 }
 const intl=name=>/[゠-ヿ]/.test(name)&&/^[゠-ヿA-Za-zＡ-Ｚａ-ｚ・．.＝\s]+$/.test(name.trim());
@@ -135,12 +136,12 @@ function pose(v,F,n){
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
 })();
-</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=step33"></script>
+</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=pose34"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
 const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
 let opt,prev,t=0,run=true,slow=false,view=2;
-const sample={shoe:6,cut:0,gear:3,tone:0};
+const sample={shoe:6,cut:0,gear:0,tone:0};
 const sets={},ready={},source=new Image();
 source.onload=()=>draw();source.src='race-sides.webp?v=ink24';
 function sheet(id){
@@ -258,6 +259,13 @@ cv.onkeydown=e=>{
  if(opt.kind==='run')angle((view+n+5)%5);else rotateBy(n)
 };
 
+const onMark=new URLSearchParams(location.search).has('pose');
+$('#glasses').onclick=()=>{
+ sample.gear=sample.gear===3?0:3;
+ $('#glasses').setAttribute('aria-pressed',String(!!sample.gear));
+ $('#glasses').textContent='サングラス '+(sample.gear?'ON':'OFF');
+ cels.clear();draw()
+};
 function choose(kind){
  const stride=kind==='run';
  opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#ef7bb3',uniform:['#ef7bb3','#ffffff','solid','#c65358'],appearance:sample,clean:true};
@@ -266,14 +274,14 @@ function choose(kind){
  cv.style.cursor=stride?'default':'ew-resize';
  $('#stage canvas').setAttribute('aria-label',stride?'走行フォーム':'左右にスワイプしてカメラを回転');
  $('footer').textContent=stride?'左右の矢印で1コマずつ確認できます。':'画面を左右にスワイプして視点を変更。受け渡しで瞬間停止。';
- yaw=kind==='water'?0:45;
+ yaw=onMark?(kind==='water'?29:65):kind==='water'?0:45;
  if(orbitMode&&!stride)opt.azimuth=yaw;
  refreshCamera();
  seek.min=stride?0:-2400;seek.max=stride?15:3020;t=stride?0:-2400;
  $('#angles').hidden=!stride;$('#contact').hidden=stride;
  for(const id of ['run','water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
  $('#place').textContent=stride?'走行フォーム':kind==='water'?'4区　10km地点':'4区 → 5区';
- if(orbitMode&&!stride){t=0;playing(false);draw();return}
+ if(orbitMode&&!stride){t=onMark?(kind==='water'?-180:-450):0;playing(false);draw();return}
  playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw()
 }
 $('#play').onclick=()=>playing(!run);

@@ -12,6 +12,116 @@ function soften(){
  const ctx=c.getContext('2d');ctx.filter='blur(2.3px)';ctx.drawImage(BG,0,0);
  softBG=c;
 }
+// Full pose sheet, four columns of 448 x 512. Registration is relative
+// to the waist. The moving hands, cloth, shoes and legs remain in world
+// space so a change of lens does not move the exchange point.
+const drawings=new Image(), drawn=new Map();
+drawings.src=new URL('exchange-cels.webp?v=1',C?.src||document.baseURI).href;
+const atlas=[
+ // waist, height of hair, shoulder contours in each drawing
+ [94,224,20,'M87 8H186V96L148 107L145 143L125 229H58L79 168L85 152L106 130L103 101L87 95Z'],
+ [83,241,33,'M72 24H180V101L147 122L145 158L108 247H44L65 177L84 157L99 138L94 110L77 105Z'],
+ [84,246,47,'M90 38H182V105L156 126L149 158L112 251H44L70 194L101 161L103 126L90 115Z'],
+ [97,244,49,'M98 38H202V118L172 131L164 164L123 253H59L80 204L100 173L112 141L115 125L98 114Z'],
+ [111,235,38,'M118 29H213V103L190 120L177 161L134 243H76L102 168L123 146L126 116L118 111Z'],
+ [112,238,40,'M118 27H207V102L181 119L178 160L140 246H76L108 173L122 145L120 121L105 115Z'],
+ [106,231,42,'M106 28H210V111L174 120L164 158L127 241H74L101 150L116 140L128 111L106 96Z'],
+ [126,229,30,'M116 18H224V102L183 118L178 161L148 237H97L115 146L127 119L140 103L116 94Z'],
+ [137,215,8,'M120 2H220V83L182 92L187 133L166 179L173 223H105L109 145L123 123L119 94Z'],
+ [120,215,10,'M110 3H208V91L174 102L175 137L145 190L153 223H87L93 141L110 114L107 94Z'],
+ [124,214,9,'M114 1H206V91L179 100L181 139L155 192L156 222H91L100 140L116 119L112 92Z'],
+ [114,220,9,'M92 1H194V55L181 62L176 69L176 86L161 89L175 98L175 125L146 204L155 226H73L89 157L111 133L104 100L92 90Z'],
+ [138,214,10,'M115 2H211V85L186 104L179 151L168 222H95L109 144L115 97Z'],
+ [144,212,10,'M112 2H214V91L193 109L187 149L171 217H100L113 149L113 103Z'],
+ [145,212,10,'M117 2H218V92L197 110L190 150L171 219H101L117 149L118 103Z'],
+ [134,213,9,'M112 1H208V90L186 106L180 154L166 221H91L101 151L116 105Z']
+];
+function poseArt(i,k){
+ if(!drawings.naturalWidth)return;
+ const key=i>=12?String(i):k.key+'@'+i;
+ if(drawn.has(key))return drawn.get(key);
+ const [x,y,top,path]=atlas[i],c=document.createElement('canvas');c.width=240;c.height=260;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.save();ctx.clip(new Path2D(path));
+ ctx.drawImage(drawings,448*(i%4)+80,512*(i>=8&&i<=11&&k.art?.gear===3?4:(i>>2)),240,260,0,0,240,260);
+ // Exclude baked-in hands, sleeve ends and bottle under the articulated arms.
+ if(i===12||i===15){
+  const shift=i===12?-5:-11;
+  ctx.clearRect(0,152,240,108);
+  ctx.drawImage(drawings,448+80,1536+152,240,98,shift,152,240,98);
+ }
+ if(i===7){
+  ctx.clearRect(0,122,240,138);
+  ctx.drawImage(drawings,896+80,512+123,240,122,17,122,240,119);
+ }
+ ctx.restore();
+ const data=ctx.getImageData(0,0,240,260),d=data.data;
+ for(let j=0;j<d.length;j+=4){
+  if(d[j+3]<5)continue;
+  const X=j/4%240,Y=Math.floor(j/960),r=d[j],v=d[j+1],b=d[j+2];
+  if(Y>y+2){d[j+3]=0;continue}
+  if(i>=12)continue;
+  if(i===7&&Y>113&&Y<181&&X>125&&X<177){
+    d[j]=238;d[j+1]=121+Math.max(0,Y-143)*.26;d[j+2]=177
+  }
+  if(i>=8&&Y>=[175,175,174,174][i-8]&&X<[130,100,113,136][i-8]){
+   
+   if(X<x-32-.2*(Y-y)){d[j+3]=0;continue}
+   
+   d[j]=233;d[j+1]=119+6*Math.cos((Y+X*.41)/4);d[j+2]=173;
+  }
+  const pink=r-v>39&&b>v+12&&r>b*.94;
+  const red=i>=8&&r-v>49&&b<v+14&&b>v-16;
+  if(Y>top+69&&(pink||red)){
+   const shade=(r+v+b)/(red?364:532);
+   const u=(X-x-(y-Y)*.28)/70+.5;
+   const col=red?k.sash:stripe(k.pat,u,(Y-top-73)/124)?k.trim:k.shirt;
+   for(let a=0;a<3;a++)d[j+a]=col[a]*shade
+  }
+ }
+ ctx.putImageData(data,0,0);
+ if(i<8&&k.art?.gear===3){
+  const [sx,sy]=[[123,70],[115,83],[124,97],[134,99],[151,90],[149,91],[179,91],[193,79]][i];
+  ctx.save();ctx.translate(sx,sy);ctx.scale(i<6?-1:1,1);
+  ctx.lineWidth=3;ctx.strokeStyle='#26293a';ctx.fillStyle='#142c48';
+  ctx.stroke(new Path2D('M-27 -4 L-5 -1 L16 -1'));
+  for(const a of (i<6?[-5,12]:[0])){
+   ctx.beginPath();ctx.ellipse(a,0,9,6,-.1,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#74bdd2';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(a-5,-3);ctx.lineTo(a+2,-4);ctx.stroke()
+  }
+  ctx.restore();
+ }
+ const scale=132/(y-top);
+ const sprite={img:c,x,y,scale};
+ if(drawn.size>56)drawn.clear();
+ drawn.set(key,sprite);return sprite
+}
+function drawPose(g,art,tip=0){
+ const {img,x,y,scale}=art;g.transform(1,0,-tip/102,1,0,0);g.drawImage(img,-x*scale,-y*scale,img.width*scale,img.height*scale);
+}
+// 8 distinct poses. A short hold for the glance, then the receiving
+// hand leads the first step and the athlete looks back down the road.
+const keys=[
+ // time, forward lean, rib-cage yaw, hip drop, open hand X,Y,Z, forward wrist X,Y
+ [-1.45,17,.92,0,-57,-13,36,48,-30],
+ [-.94,21,.87,3,-61,-7,36,52,-29],
+ [-.70,25,.79,8,-63,0,37,56,-26],
+ [-.55,28,.72,11,-61,2,38,59,-29],
+ [-.42,29,.66,9,-59,-3,40,60,-32],
+ [-.28,28,.52,4,-60,-17,43,61,-36],
+ [-.085,22,.28,0,-46,-27,43,58,-44],
+ [.13,17,.15,0,-34,-26,40,52,-42],
+ [.39,14,.06,0,9,-22,34,41,-35]
+];
+function releasePose(t){
+ let i=0;
+ while(i<keys.length-2&&keys[i+1][0]<t)i++;
+ const a=keys[Math.max(0,i-1)],b=keys[i],c=keys[i+1],d=keys[Math.min(keys.length-1,i+2)];
+ const h=clamp((t-b[0])/(c[0]-b[0]));
+ const fields=b.map((v,j)=>v+.5*h*(c[j]-a[j]+h*(2*a[j]-5*v+4*c[j]-d[j]+h*(3*(v-c[j])+d[j]-a[j]))));
+ return {cel:Math.min(7,i+Number(h>.50)),values:fields,weight:1-ramp(t,.2,.48)}
+}
+
 const clamp=x=>Math.min(1,Math.max(0,x)),mix=(a,b,f)=>a+(b-a)*f;
 function ramp(t,a,b){const f=clamp((t-a)/(b-a));return f*f*(3-2*f)}
 const sheets={},cache=new Map();
@@ -274,8 +384,8 @@ function relayTrack(t){
  return {a,b,camera}
 }
 // The TV side shot and the free camera share the same joint solver.
-function lowerProfile(g,k,x,ground,q,load,travel,start){
- const pose=pelvisMotion(q,load,travel),p=[0,pose.y,pose.sway],legs=[];
+function lowerProfile(g,k,x,ground,q,load,travel,start,drop=0){
+ const pose=pelvisMotion(q,load,travel);pose.y+=drop;const p=[0,pose.y,pose.sway],legs=[];
  const project=P=>[x+P[0],ground+P[1]-156,P[2],1];
  for(const side of [-1,1]){
   const {hip,knee,toe,pitch:r}=legsAt(p,q,side,load,travel,start,pose);
@@ -371,7 +481,7 @@ function receive(g,k,t,s,x,y,turn,load,drive){
  });
  if(turn<=.61)counter();
  const [nx,ny]=axis.point(0,-85);
- const dir=t<-.038?-1:t<.026?0:1;
+ const dir=t<.07?-1:1;
  head(g,k,nx,ny,dir,dir*.085+.055*turn);
  return axis.point(-25+24*turn,-68);
 }
@@ -422,6 +532,17 @@ function grip(g,x,y,a,reverse,open){
  g.restore()
 }
 
+function drawWaiting(g,x,y,cue,art){
+ const [u,v]=[[99,120],[87,136],[94,151],[107,155],[125,142],[119,144],[123,134],[148,135]][cue.cel];
+ const sx=x+(u-art.x)*art.scale,sy=y+(v-art.y)*art.scale;
+ const hx=x+cue.values[7],hy=y+cue.values[8];
+ const far=sx+24;
+ const ex=far+4,ey=sy+40;
+ drawLimb(g,far,sy,ex,ey,hx,hy,false,true);
+ grip(g,hx,hy,Math.atan2(hy-ey,hx-ex),false,0);
+ at(g,x,y,()=>drawPose(g,art));
+ return [sx,sy]
+}
 function renderRelay(g,k,t,s,next,width){
  if(t>=.9){don(g,next,t,s,width);return}
  const {a,b,camera}=relayTrack(t);
@@ -429,7 +550,8 @@ function renderRelay(g,k,t,s,next,width){
  const qa=1.54+a/21,qb=14.38+b/21,wa=Math.cos((6.3+a/21)*Math.PI/8);
  const load=ramp(t,-1.25,-.68)*(1-ramp(t,-.60,-.09));
  const waitingLoad=1-ramp(t,-.65,-.2);
- const ay=46+pelvisMotion(qa,0,0).y,by=17+pelvisMotion(qb,waitingLoad,b+48.72).y;
+ const cue=releasePose(t);
+ const ay=46+pelvisMotion(qa,0,0).y,by=17+cue.values[3]+pelvisMotion(qb,waitingLoad,b+48.72).y;
  const reach=ramp(t,-.83,-.045),letgo=ramp(t,.035,.38),pull=ramp(t,.035,.62);
  const offer=reach*(1-letgo),tired=ramp(t,.1,.88);
  const turn=ramp(t,-.53,-.17),drive=ramp(t,-.45,.08)*(1-ramp(t,.28,.89));
@@ -452,9 +574,10 @@ function renderRelay(g,k,t,s,next,width){
  const elbowX=gx+44*Math.cos(u),elbowY=gy+44*Math.sin(u);
  const ux=elbowX+49*Math.cos(v),uy=elbowY+49*Math.sin(v);
  // Outgoing runner has started his turn before the incoming hand arrives.
- lowerProfile(g,next,bx,173,qb,waitingLoad,b+48.72,true);
+ lowerProfile(g,next,bx,173,qb,waitingLoad,b+48.72,true,cue.values[3]);
  const ready=ramp(t,-.69,-.385);
- const [sx,sy]=t<-.43?waiting(g,next,t,bx,by,load):
+ const art=t<.226&&(!next.art?.gear||next.art.gear===3)?poseArt(cue.cel,next):null;
+ const [sx,sy]=art?drawWaiting(g,bx,by,cue,art):t<-.43?waiting(g,next,t,bx,by,load):
   receive(g,next,t+.33,(qb-14.38)/26,bx,by,turn,load,drive);
  const grasp=ramp(t,-.12,-.016)*(1-ramp(t,.035,.16));
  const outX=bx-63+113*pull+25*wait-9*load+13*ramp(t,-.52,-.22)*(1-ramp(t,-.22,0));
@@ -854,7 +977,7 @@ function legsAt(p,q,side,load,travel,start,motion){
 // their waist, neck and head to one spine before blending adjacent views.
 const register={f:[57,57],d:[110,114],r:[135,136],n:[120,125],b:[51,51],w:[47,47],u:[124,133],v:[57,57]};
 let board,brush;
-function inkTorso(g,kit,crew,worn,angle,neck,crown){
+function inkTorso(g,kit,crew,worn,angle,neck,crown,gaze){
  const bank=crew?staffViews:inkViews;
  const rel=Math.atan2(Math.sin(angle),Math.cos(angle)),u=Math.abs(rel)*(bank.length-1)/Math.PI;
  const lo=Math.min(bank.length-2,Math.floor(u)),f=ramp(u-lo,.26,.74);
@@ -865,15 +988,15 @@ function inkTorso(g,kit,crew,worn,angle,neck,crown){
  const b=brush;b.clearRect(0,0,256,320);
  b.save();b.scale(2,2);b.translate(64,10);
  const main=f>.5?lo+1:lo;
- function stamp(j,head){
-  const weight=j===lo?1-f:f;if(weight<.0001)return;
-  const flip=rel<0&&j&&j<bank.length-1?-1:1;
+ function stamp(j,head,face=rel){
+  const weight=head?1:j===lo?1-f:f;if(weight<.0001)return;
+  const flip=face<0&&j&&j<bank.length-1?-1:1;
   const cell=bank[j],[tag,,hip]=cell;
   const [nx,hx]=register[tag],img=torso(kit,{cell},crew,worn);
   const scale=crew?.96:1;
   const dx=neck-flip*(nx-hip)*scale;
   const bias=[0,1,2,1.3,0][j]*flip;
-  const desired=2*Math.sin(rel);
+  const desired=2*Math.sin(face);
   const ratio=tag==='d'?.876:tag==='n'?.9:1;
   const width=tag==='d'?.9:tag==='n'?.92:scale;
   const surf=crown+desired-bias;
@@ -914,7 +1037,12 @@ function inkTorso(g,kit,crew,worn,angle,neck,crown){
  b.lineTo(waist+5,111);b.quadraticCurveTo(waist,125,waist,142);
  b.lineTo(-waist,142);b.quadraticCurveTo(-waist,125,-waist-5,111);
  b.lineTo(-67,98);b.closePath();b.fill();b.restore();
- stamp(main,true);
+ if(gaze==null)stamp(main,true);
+ else{
+  const face=Math.atan2(Math.sin(gaze),Math.cos(gaze));
+  const dir=Math.round(Math.abs(face)*(bank.length-1)/Math.PI);
+  stamp(dir,true,face)
+ }
  b.restore();g.drawImage(board,-64,-145,128,160)
 }
 // A thigh and calf share a continuous silhouette. Reuse the atlas for
@@ -1135,20 +1263,23 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
  const haze=g.createLinearGradient(0,edge,0,edge+55);haze.addColorStop(0,'#a2a0a4');haze.addColorStop(1,'#a2a0a400');
  g.fillStyle=haze;g.fillRect(-W*.5,edge,W,56);
  g.restore();
+ if(cam.tv)road(g,W,cam.coast,s);
  const layers=[];
  const layer=(depth,fn)=>layers.push({depth,fn});
  const wait=water?0:1-ramp(t,-.65,-.20);
  const worn=water||t>1.97;
  const first=pelvisMotion(qA,0,0),secondStep=pelvisMotion(qB,wait,water?0:xB-88.28);
+ const cue=releasePose(t);
+ if(!water)secondStep.y+=cue.values[3];
  const A=[xA,first.y,zA+first.sway],B=[xB,secondStep.y,zB+secondStep.sway];
  const sip=water?ramp(t,.63,1.09)*(1-ramp(t,1.78,2.3)):0;
  const lift=ramp(t,.77,1.45),drop=ramp(t,1.45,1.99);
- const turn=wait*2.05;
+ const turn=water?0:cue.values[2];
  const sway=Math.sin(t*13);
  let handA,handB,prop;
  if(water){
   const bottlePos=offset(B,13,-29,34+34*approach);
-  const drinking=offset(A,44+6*sip,-32-57*sip, -31+28*sip);
+  const drinking=offset(A,44+17*sip,-32-60*sip,-31+1*sip);
   handA=blend(offset(A,34,-35,-28),offset(bottlePos,0,-6,0),active);
   handA=blend(handA,drinking,release);
   handA=blend(handA,offset(A,29-32*Math.cos(phase(s,2)*Math.PI/8),-28+24*Math.cos(phase(s,2)*Math.PI/8),-34),ramp(t,2.3,2.8));
@@ -1159,7 +1290,7 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
   const reach=offset(A,51+39*swing,-35+3*sway,-29-12*swing);
   const carry=offset(B,-48+93*release-16*lift,-33-79*lift+67*drop+3*sway,44-17*release-6*lift);
   handA=blend(reach,offset(A,33,5,-34),ramp(t,.017,.53));
-  handB=blend(offset(B,-57,-15-13*slow,43),offset(reach,7,8,1),ramp(t,-.21,-.012));
+  handB=blend(offset(B,...cue.values.slice(4,7)),offset(reach,7,8,1),ramp(t,-.21,-.012));
   handB=blend(handB,carry,ramp(t,.008,.115));
   prop=blend(handA,handB,ramp(t,-.04,.009));
  }
@@ -1167,18 +1298,24 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
  function person(p,kit,second,crew){
   const q=second?qB:qA, load=second&&!water?wait:0;
   const wave=Math.cos((q-.7)*Math.PI/8);
-  const rotation=second?turn:0,sign=second?1:-1;
+  const receiving=second&&!water,rotation=receiving?turn:0,sign=second?1:-1;
+  const bearing=Math.atan2(sn,c)/degree;
+  const keyView=receiving&&t<.36&&bearing>=32&&bearing<=113;
+  const drinkView=water&&bearing>=21&&bearing<=62;
+  const index=receiving?cue.cel:crew?(t<-.65?12:t<.02?13:t<.52?14:15):(t<-.54?8:t<.22?9:t>.91&&t<1.98?11:10);
+  const useArt=(keyView&&(!kit.art?.gear||kit.art.gear===3))||(drinkView&&(crew||!kit.art?.gear||kit.art.gear===3));
+  const art=useArt?poseArt(index,kit):null;
   const [px,py,d,f]=project(p);
   if(Math.abs(px)>W/2+190*f||d>R*.60)return;
   const foot=project([p[0],ground,p[2]]);
   shadow(g,foot[0],foot[1],foot[3]*(.69+.31*Math.abs(sn)));
   const wearing=water||second&&worn;
-  const pitch=12+3*wave+when*(second?1:5)+load*3+(second?6*lift*(1-drop):0);
-  const yaw=rotation+.105*wave+(second&&!water?.205*when:0);
-  const along=Math.cos(yaw),cross=Math.sin(yaw);
-  const chest=offset(p,(pitch+1)*along,-72,(pitch+1)*cross);
-  const neck=project(offset(p,pitch*1.2*along,-84,pitch*1.2*cross));
-  const crown=project(offset(p,(pitch+10)*along,-112,(pitch+10)*cross));
+  const pitch=mix(12+3*wave+when*(second?1:5)+(second?6*lift*(1-drop):0),cue.values[1],receiving?cue.weight:0);
+  const yaw=rotation+.105*wave*(receiving?1-cue.weight:1)+(water?(crew?1:-1)*.19*when:0);
+  const along=Math.cos(yaw),cross=Math.sin(yaw),lean=receiving?cue.weight:0;
+  const chest=offset(p,(pitch+1)*mix(along,1,lean),-72+3*lean,(pitch+1)*cross*(1-.75*lean));
+  const neck=project(offset(chest,4,-12,0));
+  const crown=project(offset(chest,10-8*lean,-40,0));
   const travel=second&&!water?xB-88.28:0;
   const motion=second?secondStep:first;
   const parts=[];
@@ -1204,21 +1341,21 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
    })
   }
   layer(d+3,()=>at(g,px,py,()=>runningKit(g,kit,crew,a-motion.yaw,motion,parts),f));
-  layer(d,()=>at(g,px,py,()=>inkTorso(g,kit,crew,wearing,a-rotation-(second&&!water?.17*when:-.12*when),(neck[0]-px)/f,(crown[0]-px)/f),f));
+  layer(d,()=>at(g,px,py,()=>art?drawPose(g,art,index===11?sip*Math.max(-8,Math.min(8,61*sn+30*c-22*Math.sin(.08+1.31*Math.sin(a+.44*c))-39)):0):inkTorso(g,kit,crew,wearing,a-rotation-(second&&!water?.17*when:-.12*when),(neck[0]-px)/f,(crown[0]-px)/f,receiving&&t<-.16?a-2.36:null),f));
   for(const side of [-1,1]){
    const holds=side===sign;
    const shoulder=offset(chest,-23*side*cross,1.4*side*wave,23*side*along);
    const swing=-wave*side;
    let target=offset(p,37+24*swing,-39-19*swing,side*(28-6*swing));
    if(second&&!water&&side===-1){
-    target=blend(target,offset(p,4,-14,40),wait);
+    target=blend(target,offset(p,cue.values[7],cue.values[8],-21),cue.weight);
     target=blend(target,loop2,ramp(t,.45,.865)*(1-ramp(t,1.78,2.11)));
    }
    if(holds){
     const free=second?(water?release:ramp(t,1.84,2.15)):(water?1-active:release);
     target=blend(second?handB:handA,target,clamp(free));
    }
-   const pole=blend([-.89,1,side*(holds?.43:.59)],holds?[-.25,1,-.20]:[1,.95,.48],load);
+   const pole=blend(water&&holds&&!second?blend([-.89,1,-.43],[.2,1,.25],sip):[-.89,1,side*(holds?.43:.59)],holds?[.12,1,.32]:[-.72,1,-.36],lean);
    const mid=ik(shoulder,target,pole,43,44);
    const l=project(shoulder),m=project(mid),h=project(target);
    const angle=Math.atan2(h[1]-m[1],h[0]-m[0]);
@@ -1239,20 +1376,20 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
     g.lineTo(w,dy+17);g.lineTo(.27*w,9);g.lineTo(-1,4);g.fill()
    },f));
    const weight=l[2]*.54+m[2]*.29+h[2]*.17;
-   const order=sideDot<-.32?Math.min(d-.5,weight):weight;
+   const order=water&&!crew&&holds&&sip>.25&&c>0?Math.max(d+1,weight):art?(side>0?Math.max(d+1,weight):Math.min(d-1,weight)):(sideDot<-.32?Math.min(d-.5,weight):weight);
    const wrist=Math.min(4.5*h[3],Math.hypot(h[0]-m[0],h[1]-m[1])*.46);
    layer(order,()=>at(g,l[0],l[1],()=>{
     drawLimb(g,0,0,(m[0]-l[0])/f,(m[1]-l[1])/f,
       (h[0]-l[0]-wrist*Math.cos(angle))/f,(h[1]-l[1]-wrist*Math.sin(angle))/f,crew,order<d,-side*Math.cos(a-yaw))
    },f));
-   const opened=holds?(second?(water?release*(1-leave):(.31+.69*ramp(t,-1.22,-.29))*(1-active)):water?ramp(t,-.7,-.26)*(1-active):release*(1-ramp(t,.62,1.21))):0;
+   const opened=holds?(second?(water?release*(1-leave):(.85+.15*ramp(t,-1.22,-.29))*(1-active)):water?ramp(t,-.7,-.26)*(1-active):release*(1-ramp(t,.62,1.21))):0;
    layer(Math.max(h[2]+4,order+.1),()=>at(g,h[0],h[1],()=>grip(g,0,0,angle,side*sn>0,opened),h[3]));
   }
  }
  person(A,k,false,false);person(B,water?k:next,true,water);
  const P=project(prop);
  if(water){
-  layer(P[2],()=>at(g,P[0],P[1],()=>bottle(g,0,0,-.08-1.15*sip*sn),P[3]))
+  layer(P[2],()=>at(g,P[0],P[1],()=>bottle(g,0,0,-.08-1.31*sip*Math.sin(a+.44*c)),P[3]))
  }else if(t<1.98){
   // The two folded edges follow one hanging loop. Open its opposite
   // edge with the free hand, pass it behind the neck, then settle it.
@@ -1318,7 +1455,10 @@ function frame(g,w,h,t,opt){
  if(orbit){
   g.translate(cx,cy);g.scale(1/zoom,1/zoom);
   roundScene(g,w,showH,t,s,water,k,next,orbit);
- }else if(water)renderWater(g,k,t,s,width,[3,4,7,8].includes(opt.leg));
+ }else if(water){
+  g.translate(cx,cy);g.scale(1/zoom,1/zoom);
+  roundScene(g,w,showH,t,s,true,k,next,{a:29*degree,e:.13,zoom:1+.08*z,tv:true,coast:[3,4,7,8].includes(opt.leg)})
+ }
  else{
   if(t<.9){soften();sideScene(g,width,height,t,cx,cy)}
   else if(ROAD.naturalWidth)avenue(g,width,height,t<2.13?1.46-.27*ramp(t,.9,2.13):1+.07*(t-2.13),t<2.13);
