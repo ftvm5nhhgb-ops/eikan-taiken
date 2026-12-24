@@ -3,13 +3,22 @@
 'use strict';
 const BG=new Image(),C=document.currentScript;
 BG.src=new URL('race-sides.webp?v=ink24',C?.src||document.baseURI).href;
+const ROAD=new Image();
+ROAD.src=new URL('relay-road.webp?v=1',C?.src||document.baseURI).href;
+let softBG;
+function soften(){
+ if(softBG||!BG.naturalWidth)return;
+ const c=document.createElement('canvas');c.width=1536;c.height=512;
+ const ctx=c.getContext('2d');ctx.filter='blur(2.3px)';ctx.drawImage(BG,0,0);
+ softBG=c;
+}
 const clamp=x=>Math.min(1,Math.max(0,x)),mix=(a,b,f)=>a+(b-a)*f;
 function ramp(t,a,b){const f=clamp((t-a)/(b-a));return f*f*(3-2*f)}
 const sheets={},cache=new Map();
 function warm(){
  const data=window.TV3D_DATA;
  if(!data||sheets.t)return;
- for(const [key,part] of [['t',data.TEX6.tasuki],['r',data.TEX4.aS],['w',data.TEX6.wF],['f',data.TEX6.aF],['d',data.TEX6.n45f]]){
+ for(const [key,part] of [['t',data.TEX6.tasuki],['r',data.TEX4.aS],['w',data.TEX6.wF],['f',data.TEX6.aF],['b',data.TEX6.aB],['d',data.TEX6.n45f]]){
   sheets[key]=part.frames.map(src=>{const im=new Image();im.src=src;return im});
  }
 }
@@ -45,7 +54,7 @@ function stripe(p,x,y){
 }
 // Waist registration points for the 3 native frame sequences.
 const hips={t:[143,143,142,146,143,144,136,144,148,141,141,149,146,140,140,154],
- r:[114,115,114,116,115,115,113,117],w:Array(8).fill(47),f:Array(8).fill(56),d:Array(8).fill(97)};
+ r:[114,115,114,116,115,115,113,117],w:Array(8).fill(47),b:Array(8).fill(51),f:Array(8).fill(56),d:Array(8).fill(97)};
 
 function paint(k,tag,n){
  const id=k.key+tag+n;
@@ -56,7 +65,7 @@ function paint(k,tag,n){
  g.drawImage(src,0,0);
  // At this scale the additional hairstyle covers the original fringe and
  // doubles the crown. Keep the artist's silhouette, colour and race gear.
- if(k.art&&tag!=='w')window.TasukiForm.paint(c,tag==='f'?'aF':tag==='d'?'n45f':'aS',n,{...k.art,cut:0},null);
+ if(k.art&&tag!=='w')window.TasukiForm.paint(c,tag==='b'?'aB':tag==='f'?'aF':tag==='d'?'n45f':'aS',n,{...k.art,cut:0},null);
  const image=g.getImageData(0,0,c.width,c.height),d=image.data;
  for(let a=0;a<d.length;a+=4){
   if(d[a+3]<9)continue;
@@ -127,7 +136,7 @@ function head(g,k,x,y,dir,tilt=0){
  if(dir<0)g.scale(-1,1);
  if(Math.abs(dir)===2){
   g.translate(-164,-49);
-  cut(g,paint(k,'t',10),'M142 0H207V51L180 49L178 47L172 51L166 51L162 49L162 44L142 36Z')
+  cut(g,paint(k,'t',10),'M142 0H207V51L180 49L178 47L172 55L165 54L160 52L162 44L142 36Z')
  }else if(dir){
   g.scale(.78,.78);g.translate(-111,-56);
   cut(g,paint(k,'d',0),'M87 0H149V62L117 61L106 59L103 49L85 41Z')
@@ -209,8 +218,8 @@ function feet(g,k,x,y,q,start){
 // A folded strip, not a rigid hoop. The tail lags as the new grip rises.
 function cloth(g,k,x,y,t,wave){
  const slack=ramp(t,-.74,-.04),drag=ramp(t,.02,.44),tuck=ramp(t,.51,.94);
- const dx=13+22*slack+17*drag-37*tuck+3*Math.sin(11*t);
- const dy=47-12*slack+8*drag-5*tuck+3*wave;
+ const dx=13+19*slack+17*drag-34*tuck+3*Math.sin(11*t);
+ const dy=47-9*slack+8*drag-5*tuck+3*wave-12*ramp(t,-.064,-.002)*(1-ramp(t,.06,.36));
  const X=x-dx,Y=y+dy;
  function strip(path,light){
   const d=new Path2D(path);
@@ -242,7 +251,7 @@ function receive(g,k,t,s,x,y,turn,load,drive){
  const shift=strideWave(s,1),effort=ramp(t,-.56,.19);
  const pitch=-.105-.16*load+.145*effort+.165*turn+.095*drive+.03*turn*shift;
  const bare={...k,bare:true,key:k.key+'bare',sash:k.shirt};
- if(turn>=.86){
+ if(turn>=.94){
   const profile=paint(k,'t',10),axis=spine(x,y,pitch-.262);
   axis.draw(g,()=>{
    g.translate(-141,-135);
@@ -275,6 +284,79 @@ function receive(g,k,t,s,x,y,turn,load,drive){
  head(g,k,nx,ny,dir,dir===-2?-.08-.10*load-.15*effort:dir*.085+.055*turn);
  return axis.point(-24+22*turn,-67);
 }
+// Clean silhouette for the insert. Keep the original upper arm and hand.
+// One curved forearm connects the two without a joint drawn over the ink.
+function reachArm(g,k,x,y,ex,ey,wx,wy){
+ const c=paint(k,'t',2);
+ const d=Math.hypot(wx-ex,wy-ey),a=Math.atan2(wy-ey,wx-ex);
+ g.save();g.translate(x,y);g.rotate(Math.atan2(ey-y,ex-x));
+ const l=Math.hypot(ex-x,ey-y);
+ g.beginPath();g.moveTo(l-3,-5.6);g.lineTo(l+1,-5.5);g.arc(l,0,5.6,-1.57,1.57);g.lineTo(l-8,5.6);
+ g.fillStyle='#e2bc96';g.fill();g.restore();
+ S.bone(g,c,'M141 77Q145 59 157 64Q168 68 159 86L153 116Q147 122 141 119Z',153,74,146,117,x,y,ex,ey);
+ g.save();g.translate(ex,ey);g.rotate(a);
+ const sign=wx<ex?-1:1;
+ g.scale(1,sign);
+ g.beginPath();g.moveTo(-2,-5);
+ g.bezierCurveTo(.19*d,-8,.48*d,-5.6,d,-4.25);
+ g.lineTo(d+1,4.3);
+ g.bezierCurveTo(.56*d,4.7,.29*d,8.4,-1,6.3);
+ g.quadraticCurveTo(-6.4,5,-5.4,-.3);g.quadraticCurveTo(-5.6,-4,-2,-5);
+ const col=g.createLinearGradient(0,-6,0,7);
+ for(const [m,v] of [[0,'#d6ab83'],[.21,'#efd0a9'],[.51,'#f5d4ae'],[.69,'#edc99e'],[1,'#bb8c69']])col.addColorStop(m,v);
+ g.fillStyle=col;g.fill();g.lineWidth=.72;g.strokeStyle='rgba(87,55,40,.59)';
+ g.beginPath();g.moveTo(3,-6.05);g.bezierCurveTo(.34*d,-7.25,.46*d,-5.6,d,-4.25);g.stroke();
+ g.beginPath();g.moveTo(d,4.3);g.bezierCurveTo(.56*d,4.7,.29*d,8.4,-1,6.3);g.quadraticCurveTo(-4.4,5.9,-5.2,3);g.stroke();
+ g.fillStyle='rgba(173,108,74,.24)';g.beginPath();g.moveTo(-4,1);g.quadraticCurveTo(1,7,d*.54,3.6);g.quadraticCurveTo(0,10,-4,1);g.fill();
+ g.restore()
+}
+// In the cut-in the normal sprite hand is only 15 texels wide. Follow its
+// silhouette with finer ink at the same wrist, including the closing thumb.
+function grip(g,x,y,a,reverse,open){
+ g.save();g.translate(x,y);g.rotate(a);if(reverse)g.scale(1,-1);
+ g.lineCap=g.lineJoin='round';
+ const skin=g.createLinearGradient(0,-9,1,9);
+ for(const [m,col] of [[0,'#c69170'],[.17,'#f2cfac'],[.48,'#f4d3ad'],[.75,'#e8bd96'],[1,'#b88262']])skin.addColorStop(m,col);
+ function ink(path,color,line='#865a44c2',w=.53){
+  const p=new Path2D(path);g.fillStyle=color;g.strokeStyle=line;g.lineWidth=w;
+  if(color)g.fill(p);g.stroke(p)
+ }
+ // The slack fingers reach under the cloth, then close in succession.
+ if(open>.115){
+  for(let i=3;i>=0;i--){
+   const root=-3.3+i*2.53,ext=[8.3,9.1,8,5.5][i]*clamp(open*1.18-i*.055);
+   g.save();g.translate(3,root+.05);g.rotate((i-1.4)*.13*open);
+   const tip=2+ext;
+   const Y=[-.2,.42,.76,.9][i]+(1-open)*1.15;
+   ink('M-1 -1.55 Q3 -1.85 '+(tip-1)+' '+(Y-1.14)+' q2 -.02 2 .98 q-.12 1.45 -1.96 1.02 L.35 1.39',skin);
+   ink('M'+(tip*.55)+' -.73 l-.18 .86',null,'#b8846759',.35);
+   g.restore()
+  }
+ }
+ const cl=1-open;
+ if(open<=.115)ink('M-8 -4.16 Q-6 -4.4 -4 -6.2 Q-1 -9 2 -8.1 Q4 -7.6 3.5 -6.6 Q2.8 -5.4 .6 -5.9 L-1 -3.1',skin);
+ g.save();g.scale(1-.15*open,1);
+ if(open>.46){
+  ink('M-8 -4.2 C-4 -4.6 -3 -6.1 1 -6.5 Q4 -6.6 5 -5.9 L6 -4.7',null);
+  ink('M-8 -4.2 C-4 -4.6 -3 -6.1 1 -6.5 Q4 -6.6 5 -5.9 L5.9 5.3 Q-.2 7.1 -4.3 5.3 L-8 4.1',skin,'transparent');
+  ink('M5.75 5.28 Q-.2 7.1 -4.3 5.3 L-8 4.1',null);
+ }else ink('M-8 -4.2 C-4 -4.6 -2 -6.7 1.8 -6.6 Q6.4 -6.5 7.1 -5.3 Q8.3 -3.8 6.8 -2.7 Q8.7 -1.4 7.1 .3 Q8 2.2 6.1 3.1 Q6.7 5.5 4.4 6 Q-.2 7.1 -4.3 5.3 Q-6 4.5 -8 4.1',skin);
+ g.globalAlpha=cl*cl;
+ for(const [i,yy] of [-2.7,.34,3.12].entries()){
+  const X=[6.8,7.1,6.1][i];
+  ink('M'+X+' '+yy+' q-1.4 -.73 -3.4 -.16',null,'#8f5442a3',.44);
+  ink('M'+(X-2)+' '+(yy+.74)+' l1.8 .12',null,'#ffe9c8b8',.56);
+ }
+ g.restore();
+ if(open>.115){
+  g.save();g.translate(-4,-3);g.rotate(-.66*open);
+  ink('M-2 -1 Q1.7 -3.9 4 -3.7 L7 -3.2 Q8.6 -2 7.1 -1 L4 -.95 Q1 -.55 0 1',skin);
+  g.restore();
+ }
+ ink('M-5 -2 Q-3 -3 -1 -3.34 M-4 -.58 L.8 -1.23',null,'#ffedce94',.45);
+ g.restore()
+}
+
 function renderRelay(g,k,t,s,next,width){
  if(t>=.9){don(g,next,t,s,width);return}
  const {a,b,camera}=relayTrack(t);
@@ -305,22 +387,34 @@ function renderRelay(g,k,t,s,next,width){
  const ux=elbowX+49*Math.cos(v),uy=elbowY+49*Math.sin(v);
  // Outgoing runner has started his turn before the incoming hand arrives.
  feet(g,next,bx,by,qb,t<0?{travel:b+48.72,ground:173,launch}:null);
- const [sx,sy]=receive(g,next,t+.39,(qb-1)/26,bx,by,turn,load,drive);
- const grasp=ramp(t,-.089,-.005)*(1-ramp(t,.045,.153));
+ const [sx,sy]=receive(g,next,t+.33,(qb-1)/26,bx,by,turn,load,drive);
+ const grasp=ramp(t,-.12,-.016)*(1-ramp(t,.035,.16));
  const outX=bx-63+113*pull+25*wait-9*load+13*ramp(t,-.52,-.22)*(1-ramp(t,-.22,0));
- const outY=by-10+7*wait-24*pull+13*Math.sin(pull*Math.PI);
- const rx=mix(outX,ux+8,grasp),ry=mix(outY,uy+1,grasp);
- const change=ramp(t,-.012,.049);
+ const outY=by-10+9*ramp(t,-.34,-.08)*(1-ramp(t,.045,.32))+7*wait-24*pull+13*Math.sin(pull*Math.PI);
+ const rx=mix(outX,ux+13,grasp),ry=mix(outY,uy+14,grasp);
+ const change=ramp(t,-.064,-.002);
  const px=mix(ux,rx,change),py=mix(uy,ry,change);
  const ex=(sx+rx)*.5+9*wait-29*pull;
  const ey=(sy+ry)*.5+3+18*load+27*pull+8*wait;
  const q=Math.atan2(ry-ey,rx-ex);
- limb(g,k,gx,gy,elbowX,elbowY,ux-6*Math.cos(v),uy-6*Math.sin(v));
- if(t<.026)limb(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
+ reachArm(g,k,gx,gy,elbowX,elbowY,ux-6*Math.cos(v),uy-6*Math.sin(v));
+ if(t<.026)reachArm(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
  cloth(g,k,px,py,t,wa);
- palm(g,k,ux,uy,v,t>.052&&t<.29);
- if(t>=.026)limb(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
- palm(g,next,rx,ry,q,t<-.012&&t>-.98)
+ // The two fists hold separate points on the folded cloth.
+ const pinch=ramp(t,-.074,-.048)*(1-ramp(t,.039,.088));
+ if(pinch>0){
+  const x0=mix(px,ux,pinch),y0=mix(py,uy,pinch);
+  const x1=mix(px,rx,pinch),y1=mix(py,ry,pinch);
+  g.save();g.lineCap='round';g.beginPath();g.moveTo(x0,y0);
+  g.quadraticCurveTo(x0+2,y1-1,x1,y1);
+  for(const [colour,w] of [['#562c24',9],['rgb('+k.sash.join(',')+')',7.6],['#fff3c378',1.2]]){
+   g.strokeStyle=colour;g.lineWidth=w;g.stroke()
+  }
+  g.restore()
+ }
+ grip(g,ux,uy,v,false,ramp(t,.018,.09)*(1-ramp(t,.27,.37)));
+ if(t>=.026)reachArm(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
+ grip(g,rx,ry,q,true,ramp(t,-1.12,-.78)*(1-ramp(t,-.067,.012)))
 }
 // The front camera looks along the road. Preserve the hand-painted skyline,
 // move the two verges in perspective and let the attendant drop back in depth.
@@ -440,7 +534,7 @@ function cutHand(g,k){
 // The leading hand guides one edge over the crown while the other
 // pulls the material down the outside of the opposite shoulder.
 function don(g,k,t,s,width){
- road(g,width,false,s);
+ if(!ROAD.naturalWidth)road(g,width,false,s);
  const j=phase(s,1),n=j>>1,y=31+bounce(s,1);
  const lift=ramp(t,.96,1.51),through=ramp(t,1.49,1.96);
  const duck=ramp(t,1.14,1.47)*(1-ramp(t,1.48,1.84));
@@ -491,8 +585,67 @@ function don(g,k,t,s,width){
 }
 function label(opt,t){
  return opt.kind==='water'?(t<-.4?'並走してボトルを差し出す':t<.65?'給水':t<2.2?'走りながら給水':'再びペースを上げる'):
- (t<-.43?'次の走者へ':t<.58?'襷渡し':t<.9?'襷を胸元へ引き寄せる':t<2.08?'襷を肩に掛ける':(opt.leg+1)+'区へ')
+ (t< -1.39?'中継所へ':t<-.71?'次走者が待つ':t<-.205?'走り出す':t<.226?'襷渡し':t<.9?'襷を引き寄せる':t<2.13?'襷を肩に掛ける':(opt.leg+1)+'区へ')
 }
+// Cuts are selected by the race clock, so replay and frame stepping use
+// exactly the same compositions. Units are native ink pixels per camera.
+function cameraAt(t,water,z){
+ if(water)return [0,39-5*z,1+.17*z];
+ const {a,b,camera}=relayTrack(t);
+ if(t< -1.39){
+  const approach=ramp(t,-2.4,-1.39);
+  return [-86+a+camera+51-21*approach,-30+8*approach,1.57+.16*approach];
+ }
+ if(t<-.71){
+  const set=ramp(t,-1.39,-.71);
+  return [86+b+camera-31-21*set,-42+12*set,1.96-.23*set];
+ }
+ if(t<-.205)return [27-21*ramp(t,-.71,-.205),26,1.07];
+ if(t<.226){
+  const swap=ramp(t,-.205,.226);
+  return [22+9*swap,12+2*swap,3.85-.20*swap];
+ }
+ if(t<.9)return [12+24*ramp(t,.226,.90),29,1.11];
+ if(t<2.13)return [0,-29+15*ramp(t,.9,2.13),1.8-.23*ramp(t,.9,2.13)];
+ return [0,0,1];
+}
+// A lengthwise view down the course, with a fixed vanishing point.
+function avenue(g,width,height,factor,reverse){
+ const size=Math.max(width*1.14,height*1.22)*factor;
+ g.save();
+ if(reverse)g.scale(-1,1);
+ g.drawImage(ROAD,-size*.465,-size*.48-5,size,size);
+ g.restore()
+}
+function departure(g,k,t,width,height){
+ const p=clamp((t-2.13)/.89);
+ const stride=27*(t-2.13)+1;
+ const j=Math.floor(stride)&15,id=k.key+'away'+j;
+ let cel=cache.get(id);
+ if(!cel){
+  const body=paint(k,'b',j>>1);
+  cel=S.cel('aB',j>>1,Boolean(j&1),body,paint(k,'b',0));
+  if(cache.size>=80)cache.delete(cache.keys().next().value);
+  cache.set(id,cel);
+ }
+ const scale=1.05/(1+1.12*p);
+ const x=(21-12*p+2.2*Math.sin(stride*Math.PI/8))*scale;
+ const y=-5+184*scale;
+ shadow(g,x,y+2,scale);
+ at(g,x,y,()=>{
+  g.drawImage(cel,-cel.width/2,-300-S.rise(stride/16)*148);
+ },scale)
+}
+function sideScene(g,width,height,t,fx,fy){
+ const pan=relayTrack(t).camera;
+ const scale=Math.max(1.13,(width+2*Math.abs(pan-fx))/1528,(height*.5-fy+252)/550);
+ const image=softBG||BG;
+ const close=width<345&&(t<-.71||t>=-.205&&t<.226);
+ g.drawImage(close?image:BG,3,3,1530,505,pan-765*scale,252-505*scale*1.1,1530*scale,505*scale*1.1);
+ const line=pan+61;
+ g.fillStyle='#f9f8e3c2';g.beginPath();g.moveTo(line-16,132);g.lineTo(line-6,132);g.lineTo(line-42,256);g.lineTo(line-59,256);g.fill();
+}
+
 function frame(g,w,h,t,opt){
  warm();
  if(!sheets.t||!BG.naturalWidth||Object.values(sheets).some(a=>a.some(im=>!im.naturalWidth)))return;
@@ -502,18 +655,19 @@ function frame(g,w,h,t,opt){
  const u=Math.abs(t),s=Math.sign(t)*(.395*Math.min(.57,u)+.76*Math.max(0,u-.57));
  const z=water?ramp(t,-1.5,-.3)*(1-ramp(t,.24,1.24)):ramp(t,-1.06,-.21)*(1-ramp(t,.18,.9));
  const showH=Math.min(h,w*1.13),pad=(h-showH)/2;
- const base=Math.min(showH/460,w/467),zoom=base*(1+.17*z);
- const mid=showH*.5,cy=mid-39*base+z*5*base;
- g.save();g.fillStyle='#0b1728';g.fillRect(0,0,w,h);g.translate(0,pad);g.beginPath();g.rect(0,0,w,showH);g.clip();
- g.translate(w*.5,cy);g.scale(zoom,zoom);
- const coast=water&&[3,4,7,8].includes(opt.leg);
- const width=w/zoom,xoff=water?-(s-.12)*188:relayTrack(t).camera,pan=Math.max(-550,Math.min(550,xoff));
- const scale=Math.max(1.13,(width+2*Math.abs(pan))/1528);
- if(!water&&t<.9)g.drawImage(BG,3,coast?515:3,1530,505,pan-765*scale,252-505*scale*1.1,1530*scale,505*scale*1.1);
- if(!water&&t<.9){
-  const line=pan+61;g.fillStyle='#f9f8e3c2';g.beginPath();g.moveTo(line-16,132);g.lineTo(line-6,132);g.lineTo(line-42,256);g.lineTo(line-59,256);g.fill()
+ const base=Math.min(showH/460,w/467);
+ const [cx,cy,lens]=opt.wide&&!water&&t<.9?[17,32,1.055]:cameraAt(t,water,z),zoom=base*lens;
+ const width=w/zoom,height=showH/zoom;
+ g.save();g.fillStyle='#0b1728';g.fillRect(0,0,w,h);g.translate(0,pad);
+ g.beginPath();g.rect(0,0,w,showH);g.clip();
+ g.translate(w*.5,showH*.5);g.scale(zoom,zoom);g.translate(-cx,-cy);
+ if(water)renderWater(g,k,t,s,width,[3,4,7,8].includes(opt.leg));
+ else{
+  if(t<.9){soften();sideScene(g,width,height,t,cx,cy)}
+  else if(ROAD.naturalWidth)avenue(g,width,height,t<2.13?1.46-.27*ramp(t,.9,2.13):1+.07*(t-2.13),t<2.13);
+  if(t>=2.13&&ROAD.naturalWidth)departure(g,next,t,width,height);
+  else renderRelay(g,k,t,s,next,width);
  }
- if(water)renderWater(g,k,t,s,width,coast);else renderRelay(g,k,t,s,next,width);
  g.restore();
  if(opt.clean)return;
  g.save();g.translate(0,pad);
