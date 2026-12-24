@@ -945,7 +945,7 @@ function showPair4(t){
   celLoading4=true;
   const script=document.createElement("script");
   script.onload=()=>window.EkidenCels?.ready.then(ok=>{celReady4=ok});
-  script.src=new URL("cels.js?v=orbit3",celRoot4).href;document.head.appendChild(script)
+  script.src=new URL("cels.js?v=544a",celRoot4).href;document.head.appendChild(script)
  }
  if(!celReady4||!t.W||!t.H)return false;
  let cache=celTimes4.get(section);
@@ -963,6 +963,10 @@ function showPair4(t){
  if(!relay&&stop<0)return false;
  const elapsed=relay?t.T-baton:t.T-start-cache.seconds[stop];
  const kind=relay?'relay':'water', film=window.EkidenCels,at=film.plan[kind].at;
+ if(window.TV3D?.getCam?.()==='orb'&&elapsed<at[0]){
+  const angle=(window.TV3D.orb?.()?.a||0)*180/Math.PI;
+  film.prepare?.(kind,angle,0);
+ }
  // Suppress the old cut for the entire original window. The 3D course
  // remains in motion before and after the newly timed illustrated segment.
  if(elapsed<at[0]||elapsed>=at[at.length-1])return true;
