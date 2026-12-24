@@ -796,27 +796,36 @@ const eyes=[
  [[202,70],[195,84],[207,96],[221,99],[232,88],[231,91],[260,92],[281,77]],
  [[188,77],[197,75],[241,71],[217,70],null,null,[114,72],[153,81]]
 ];
-function readyCel(k,row,dir){
- const id=row+'/'+dir+'/'+k.key;
+const incoming=new Image();
+incoming.onload=book.onload;
+incoming.src=new URL('relay-incoming.webp?v=1',C?.src||document.baseURI).href;
+const incomingSize=[[[203,23,482,194],[208,23,454,220],[227,24,487,254],[223,23,493,251],[184,20,486,190],[167,21,484,147],[157,19,483,116],[158,19,478,123]],[[189,19,493,193],[200,18,492,210],[210,17,492,232],[198,17,492,228],[187,16,492,192],[183,15,493,166],[191,15,493,147],[182,15,495,161]],[[192,16,486,194],[199,16,485,224],[223,16,487,266],[219,16,489,247],[192,14,489,194],[178,14,489,152],[154,16,487,112],[179,17,486,145]],[[195,22,488,207],[200,23,488,237],[188,24,488,251],[198,23,487,243],[180,23,486,191],[194,24,485,159],[212,22,485,126],[184,23,488,144]],[[189,24,482,188],[206,24,479,238],[225,26,483,276],[208,24,485,262],[177,23,484,185],[189,24,482,151],[197,22,479,92],[177,22,479,133]],[[179,25,487,180],[149,24,487,188],[163,24,470,221],[169,24,486,210],[181,21,487,198],[199,22,487,166],[203,20,485,133],[210,20,464,169]],[[199,14,491,189],[138,14,484,180],[151,13,387,235],[168,15,495,236],[185,10,496,192],[227,8,493,173],[226,7,405,133],[208,8,482,152]],[[184,25,487,181],[147,23,483,190],[169,24,465,225],[168,25,483,220],[186,23,491,201],[232,21,490,180],[245,20,482,136],[218,19,466,177]],[[170,17,493,168],[154,16,493,190],[137,16,492,233],[151,16,492,222],[211,16,490,213],[245,16,487,180],[239,16,489,132],[225,16,492,179]],[[184,23,494,177],[172,21,493,217],[175,24,492,272],[186,21,492,255],[210,21,489,207],[230,22,488,154],[201,20,489,98],[192,21,491,127]],[[182,27,493,196],[170,27,493,238],[132,28,491,285],[142,30,492,266],[191,29,489,190],[235,29,488,131],[269,28,483,98],[271,30,488,134]]];
+const incomingHands=[[[225,172],[265,181],[307,176],[288,178],[108,190],[113,190],[76,171],[47,188]],[[226,207],[267,205],[274,203],[262,211],[114,197],[122,206],[106,202],[112,207]],[[253,226],[255,221],[181,221],[159,226],[130,218],[169,223],[193,222],[233,223]],[[247,229],[270,230],[280,218],[276,212],[123,202],[112,207],[114,203],[119,206]],[[225,199],[264,202],[299,199],[285,199],[111,195],[96,195],[81,196],[107,198]],[[275,207],[307,204],[340,203],[299,198],[114,185],[74,194],[33,192],[79,199]],[[262,145],[338,140],[366,116],[330,132],[128,120],[57,128],[15,110],[50,130]],[[276,240],[307,243],[337,242],[304,236],[112,214],[73,232],[33,240],[69,244]]];
+const incomingEyes=[[[199,76],[244,79],[299,80],null,null,null,[93,82],[121,83]],[[195,73],[238,72],[277,71],null,null,null,[105,69],[140,73]],[[196,69],[249,69],[305,67],null,null,null,[82,69],[128,72]],[[206,78],[235,83],[285,79],null,null,null,[93,73],[116,80]],[[190,81],[260,79],[310,74],null,null,null,[58,71],[102,75]],[[181,86],[211,83],[257,79],null,null,null,[110,77],[152,78]],[[190,69],[204,69],[258,52],null,null,null,[112,50],[126,65]],[[184,81],[213,79],[259,76],null,null,null,[103,73],[156,76]],[[171,72],[212,70],[261,68],null,null,null,[100,68],[156,73]],[[182,84],[240,84],[302,79],null,null,null,[87,83],[110,80]],[[197,102],[249,104],[303,99],null,null,null,[77,98],[124,107]]];
+function readyCel(k,row,dir,giver=false){
+ const id=(giver?'A':'B')+row+'/'+dir+'/'+k.key;
  if(wholeCache.has(id))return wholeCache.get(id);
  const c=document.createElement('canvas');c.width=288;c.height=384;
  const g=c.getContext('2d',{willReadFrequently:true});
- g.drawImage(book,dir*288,row*384,288,384,0,0,288,384);
+ g.drawImage(giver?incoming:book,dir*288,row*384,288,384,0,0,288,384);
  const img=g.getImageData(0,0,288,384),d=img.data;
  const shoe=hex(window.TasukiForm?.shoes?.[k.art?.shoe]),hair=hex(window.TasukiForm?.hair?.[k.art?.tone]);
- const wx=waistX[row][dir],top=measures[row][dir][1],hx=measures[row][dir][3];
+ const [hip,top,base,hx]=(giver?incomingSize:measures)[row][dir],wx=giver?hip:waistX[row][dir];
  for(let i=0;i<d.length;i+=4){
   if(d[i+3]<8)continue;
   const r=d[i],v=d[i+1],b=d[i+2],y=Math.floor(i/1152)*4/3,x=i/4%288*4/3;
   let col,shade;
-  if(r-v>24&&b-v>8&&r>b*.93&&y>top+48&&y<312){
-   const shorts=y>180&&v<116&&r<196&&b<150;
+  const fabric=y>top+(.344*(base-top))&&y<base-.35*(base-top)&&r<188&&v<126&&r-v>13&&b-v>=-12&&r-b<73;
+  const cloth=!giver&&(row===6||row===7||row===9)&&r-v>56&&r-b>74&&b-v<9&&v<137&&y<311;
+  if(cloth){col=k.sash;shade=(r+v+b)/314}
+  else if(fabric||r-v>22&&b-v>(giver?-4:3)&&r>b*.93&&y>top+48&&y<312){
+   const shorts=fabric|| (giver?y>top+.35*(base-top)&&v<124&&r<185&&b<145:y>180&&v<116&&r<196&&b<150);
    const center=wx+(hx-wx)*clamp((230-y)/170);
    col=shorts?k.shorts:stripe(k.pat,.5+(x-center)/91,(y-98)/130)?k.trim:k.shirt;
-   shade=shorts?(r+v+b)/315:(r+v+b)/548;
-  }else if((row===6||row===7||row===9)&&r-v>55&&r-b>60&&Math.abs(b-v)<30&&v<132&&y<311){
-   col=k.sash;shade=(r+v+b)/314;
-  }else if(shoe&&y>305&&Math.max(r,v,b)-Math.min(r,v,b)<24&&v>109){
+   shade=shorts?(r+v+b)/(giver?305:315):(r+v+b)/(giver?494:548);
+  }else if(giver&&shoe&&y>top+.45*(base-top)&&v>b+25&&v>r*.989&&r-b>12){
+   col=shoe;shade=(r+v+b*.5)/416;
+    }else if(!giver&&shoe&&y>305&&Math.max(r,v,b)-Math.min(r,v,b)<24&&v>109){
    col=shoe;shade=(r+v+b)/620
   }else if(hair&&y<top+78&&v<105&&r-v<30&&Math.abs(x-hx)<46){
    col=hair;shade=.44+(v/76)
@@ -824,12 +833,12 @@ function readyCel(k,row,dir){
   if(col)for(let j=0;j<3;j++)d[i+j]=col[j]*shade
  }
  g.putImageData(img,0,0);
- const gear=k.art?.gear,eye=eyes[row][dir];
+ const gear=k.art?.gear,eye=(giver?incomingEyes:eyes)[row][dir];
  g.save();g.scale(.75,.75);
  if(gear===3&&eye){
   g.translate(...eye);
-  const face=row===8?(dir<6?-1:1):dir===0?0:dir<4?1:-1;
-  const side=(row===8?dir>5:dir===2||dir===6||dir===3||dir===5);
+  const face=!giver&&row===8?(dir<6?-1:1):dir===0?0:dir<4?1:-1;
+  const side=(!giver&&row===8?dir>5:dir===2||dir===6||dir===3||dir===5);
   if(face<0)g.scale(-1,1);
   g.strokeStyle='#1a2538';g.lineWidth=3.5;g.lineCap='round';
   g.beginPath();g.moveTo(side?-28:-30,-4);g.lineTo(0,-2);g.lineTo(face?(side?4:15):30,-4);g.stroke();
@@ -838,11 +847,11 @@ function readyCel(k,row,dir){
    g.fillStyle='#7cc9d5';g.fillRect(x-5,-4,9,1.5)
   }
  }else if(gear===1||gear===2){
-  g.translate(hx,top+43);g.strokeStyle=gear===1?'#fffdfa':window.TasukiForm.shoes[k.art.shoe];
+  g.translate(hx,giver&&eye?eye[1]-13:top+43);g.strokeStyle=gear===1?'#fffdfa':window.TasukiForm.shoes[k.art.shoe];
   g.lineWidth=6;g.beginPath();g.moveTo(-33,1);g.quadraticCurveTo(0,-5,33,0);g.stroke()
  }
  g.restore();
- if(wholeCache.size>=72)wholeCache.delete(wholeCache.keys().next().value);
+ if(wholeCache.size>=104)wholeCache.delete(wholeCache.keys().next().value);
  wholeCache.set(id,c);return c
 }
 function wholePose(k,t,a,x,y,f){
@@ -892,6 +901,23 @@ function looseLoop(g,x,y,s,k,t,a){
  },s)
 }
 
+// One complete drawing per pose. All values below are in road coordinates.
+function incomingPose(k,t,dir,foot){
+ const [x,y,d,f]=foot;
+ const cycle=(t+.42)/.68,beat=cycle-Math.floor(cycle);
+ const row=t<-.42?Math.floor(beat*4):t<-.274?4:t<-.195?7:t<-.108?5:t<.047?6:t<.207?8:t<.52?9:10;
+ const [hip,top,base]=incomingSize[row][dir];
+ const height=[285,284,286,281,280,275,268,275,278,264,241][row];
+ const u=height/(base-top)*f;
+ const box=(t<-.42?10*Math.max(0,Math.cos(beat*4*Math.PI-Math.PI/2)):7*ramp(t,-.38,-.18)*(1-ramp(t,-.08,.056)))*f;
+ const fist=incomingHands[row]?.[dir];
+ return {x,y:y-box,f,d,row,u,hand:fist?[x+(fist[0]-hip)*u,y-box+(fist[1]-base)*u]:null,
+ draw(g){
+   const cel=readyCel(k,row,dir,true);
+   g.drawImage(cel,this.x-hip*this.u,this.y-base*this.u,384*this.u,512*this.u)
+ }}
+}
+
 function roundScene(g,w,h,t,s,water,k,next,cam){
  const {a}=cam,c=Math.cos(a),sn=Math.sin(a);
  const when=ramp(t,-.68,-.1)*(1-ramp(t,.24,.95));
@@ -899,7 +925,7 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
  const slow=ramp(t,-.57,-.015),active=ramp(t,-.42,-.055),release=ramp(t,.03,.46);
  const approach=ramp(t,-1.68,-.06),leave=ramp(t,.085,2.41);
  const post=Math.max(t,0),late=Math.max(0,t-.72);
- const xA=water?230*s:198*t-75*(post*post-late*late);
+ const xA=water?230*s:198*t-137.5*(post*post-late*late);
  const xB=water?xA+38+42*(1-approach)-146*leave:137+relayTrack(Math.min(t,0)).b+174*post+100*(post*post-late*late);
  const zA=water?69:43,zB=water?-70-24*(1-approach)-48*leave:-42;
  const qA=1.54+xA/21,qB=water?3.65+(xB-38)/21:14.38+(xB-137)/21;
@@ -907,7 +933,8 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
  const e=cam.e+(.26-.36*cam.e)*(1-ramp(depth,12,97))*when;
  const focus=water?.5*(1-leave):.5+.5*ramp(t,.08,.96)-.5*(1-ramp(t,-2.13,-1.26));
  const center=mix(xA,xB,focus),lane=mix(zA,zB,focus);
- const scale=Math.min(h/(422-26*when+120*Math.max(0,e-.14)),w/(water?478-103*when:Math.max(478-77*when,depth+218)* (1-ramp(t,.4,.85)) + 443*ramp(t,.4,.85)))*cam.zoom;
+ const room=water?0:ramp(Math.abs(sn),.86,.92)*(1-ramp(t,.08,.69));
+ const scale=Math.min(h/(422-26*when+120*Math.max(0,e-.14)),w/(water?478-103*when:Math.max(478-77*when+room*(44+83*when),depth+220+room*132)* (1-ramp(t,.4,.85)) + 443*ramp(t,.4,.85)))*cam.zoom;
  const W=w/scale,H=h/scale;
  g.save();g.scale(scale,scale);
  function project(p){
@@ -962,34 +989,44 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
   handA=blend(handA,offset(A,29-32*Math.cos(phase(s,2)*Math.PI/8),-28+24*Math.cos(phase(s,2)*Math.PI/8),-34),ramp(t,2.3,2.8));
   handB=blend(offset(bottlePos,0,7,0),offset(B,29,-36,29),release);
   prop=blend(bottlePos,offset(handA,0,6,0),ramp(t,-.015,.04));
- }else{
-  const swing=ramp(t,-.95,-.06);
-  const reach=offset(A,51+39*swing,-35+3*sway,-29-12*swing);
-  handA=blend(reach,offset(A,33,5,-34),ramp(t,.017,.53));
-  prop=handA;
  }
- let receiver;
+ let receiver,giver,frontDepth;
  if(!water){
-  const foot=project([xB,ground,zB]);
+  const firstFoot=project([xA,ground,zA]),foot=project([xB,ground,zB]);
   receiver=wholePose(next,t,a,foot[0],foot[1],foot[3]);
-  const join=project(offset(A,90,-35,-41));
-  // Keep the original drawing intact. Block the athletes on the road by
-  // the actual palm-to-palm distance at the exchange, even when foreshortened.
-  const ref=receiver.row===3?receiver:wholePose(next,0,a,foot[0],foot[1],foot[3]);
-  if(ref.hand){
-   const settle=ramp(t,-1.98,-1.14)*(1-ramp(t,.11,.81));
-   const raw=(join[0]-ref.hand[0]+5*sn)+((xB-xA)-137)*sn;
-   const dx=Math.max(-93,Math.min(93,raw))*settle;
-   receiver.x+=dx;
-   if(receiver.hand)receiver.hand[0]+=dx;
-   if(receiver.row===3){
-    const weight=ramp(t,-.108,-.026)*(1-ramp(t,.016,.046));
-    const [X,Y]=receiver.hand,deltaX=(X-join[0]-6*sn)/join[3],deltaY=(Y-join[1]-6)/join[3];
-    const m=offset(A,90+deltaX*sn,-35+deltaY,-41-deltaX*c);
-    handA=blend(handA,m,weight)
+  const dir=receiver.dir;
+  if(!incoming.naturalWidth||!book.naturalWidth){
+   // Cached full running illustrations while the two handoff atlases load.
+   const run=wholePose(k,.74+(t+3),a,firstFoot[0],firstFoot[1],firstFoot[3]);
+   run.draw(g);receiver.draw(g);g.restore();return
+  }
+  giver=incomingPose(k,t,dir,firstFoot);
+  const weight=ramp(t,-1.72,-.56)*(1-ramp(t,.08,1.05));
+  if(weight>0){
+   // Register the figures using their printed hand positions at the mark.
+   // Keep the spacing correction through the adjacent cels; no limb transforms.
+   const ga=giver.row===6?giver:incomingPose(k,0,dir,firstFoot);
+   const rb=receiver.row===3?receiver:wholePose(next,0,a,foot[0],foot[1],foot[3]);
+   const spread=ga.hand[0]-rb.hand[0]+((xB-xA)-137)*sn+6*Math.sin(dir*Math.PI/4);
+   const dx=(spread+13*sn*(1-ramp(t,-.108,-.017)))*weight;
+   giver.x-=dx*.48;receiver.x+=dx*.52;
+   if(giver.hand)giver.hand[0]-=dx*.48;
+   if(receiver.hand)receiver.hand[0]+=dx*.52;
+   if(giver.row===6){
+    const dy=receiver.hand[1]-giver.hand[1]-4;
+    const factor=Math.max(.965,Math.min(1.055,1-dy/(giver.y-giver.hand[1])));
+    giver.u*=factor;
+    giver.x+=(1-factor)*(giver.hand[0]-giver.x);
+    giver.hand[1]=giver.y+(giver.hand[1]-giver.y)*factor;
+    const delta=receiver.hand[1]-giver.hand[1]-4;
+    if(delta<0){giver.y+=delta;giver.hand[1]+=delta}
+    else{receiver.y-=delta;receiver.hand[1]-=delta}
    }
   }
+  shadow(g,giver.x,firstFoot[1],giver.f*(.7+.3*Math.abs(sn)));
   shadow(g,receiver.x,foot[1],foot[3]*(.7+.3*Math.abs(sn)));
+  frontDepth=firstFoot[2]+([3,4].includes(dir)||dir===2&&giver.row!==6?-1:1);
+  layer(firstFoot[2],()=>giver.draw(g));
   layer(foot[2],()=>receiver.draw(g))
  }
  function person(p,kit,second,crew){
@@ -1078,17 +1115,17 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
    layer(Math.max(h[2]+4,order+.1),()=>at(g,h[0],h[1],()=>grip(g,0,0,angle,side*sn>0,opened),h[3]));
   }
  }
- person(A,k,false,false);if(water)person(B,k,true,true);
- const P=project(prop);
  if(water){
+  person(A,k,false,false);person(B,k,true,true);
+  const P=project(prop);
   layer(P[2],()=>at(g,P[0],P[1],()=>bottle(g,0,0,-.08-1.31*sip*Math.sin(a+.44*c)),P[3]))
  }else if(receiver.row<6){
-  const source=project(handA),goal=receiver.hand||source;
+  const source=[...(giver.hand||receiver.hand),frontDepth,giver.f],goal=receiver.hand||source;
   const pass=ramp(t,-.033,.013);
   const x=mix(source[0],goal[0],pass),y=mix(source[1],goal[1],pass);
   const far=receiver.row===5&&receiver.dir>=5;
   const dst=project(B)[2]+(far?-1:2);
-  layer(mix(source[2]-1,dst,pass),()=>looseLoop(g,x,y,mix(source[3],receiver.f,pass),k,t,a))
+  layer(mix(source[2],dst,pass),()=>looseLoop(g,x,y,mix(source[3],receiver.f,pass),k,t,a))
  }
  layers.sort((a,b)=>a.depth-b.depth);
  for(const o of layers)o.fn();
