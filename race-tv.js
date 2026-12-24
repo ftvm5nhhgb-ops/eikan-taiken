@@ -953,7 +953,7 @@ function armCels(){
  if(window.EkidenCels){window.EkidenCels.ready.then(ok=>{celReady4=ok});return}
  const script=document.createElement("script");
  script.onload=()=>window.EkidenCels?.ready.then(ok=>{celReady4=ok});
- script.src=new URL("line.js?v=race4",celRoot4).href;document.head.appendChild(script)
+ script.src=new URL("line.js?v=A1",celRoot4).href;document.head.appendChild(script)
 }
 armCels();
 function showPair4(t){

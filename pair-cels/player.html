@@ -1,6 +1,6 @@
 <!doctype html><html lang="ja">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>栄冠への襷｜レースの全身画</title>
+<title>栄冠への襷｜選手A・レース中継</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#eef4fa;background:#091729;min-height:100dvh;display:grid;place-items:center;font:600 14px "Hiragino Sans","Noto Sans CJK JP",sans-serif}
@@ -32,6 +32,8 @@ input{accent-color:#fad88d;width:100%;height:30px;margin:0}
 @media(max-width:350px){button{font-size:12px;padding:0 4px}nav button{padding:0 8px}.label{font-size:12px}#run{min-width:80px}}
 @media(max-height:500px) and (orientation:landscape){main{width:100vw;padding:4px 8px;display:grid;grid-template-columns:1fr 310px;gap:6px 13px}article{display:contents}canvas{grid-column:1;grid-row:1/4;align-self:center;border-radius:10px;max-width:150dvh;margin:auto}section,header,#hint{grid-column:2;padding:0;margin:0}header{grid-row:1}section{grid-row:2}h1{font-size:19px}button{padding:0 5px;font-size:12px;min-height:35px}.row{gap:4px}#hint{font-size:11px}}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:10px}#tabs button{padding:1px;font-size:clamp(12px,3.4vw,14px)}#uniform{padding:0 8px}#side,#plus,#minus,#orbit{padding:0 4px}@media(max-height:500px) and (orientation:landscape){#tabs{grid-column:2;grid-row:2;margin:0}canvas{grid-row:1/5}section{grid-row:3}#hint{grid-row:4}#tabs button{min-height:26px}#uniform{padding:0 3px}h1{font-size:16px}}
+#match{width:100%;margin-top:8px;min-height:38px;font-size:13px}#hint{margin-top:6px}
+@media(max-height:500px) and (orientation:landscape){#hint{display:none}#match{grid-column:2;grid-row:4;margin:0;min-height:32px}}
 </style>
 <main>
 <header><h1>栄冠への襷</h1><nav aria-label="背景"><button aria-label="ユニフォームの色を切り替え" id="uniform">ブルー</button><button id="street">沿道</button><button id="paper">白背景</button></nav></header>
@@ -44,17 +46,18 @@ input{accent-color:#fad88d;width:100%;height:30px;margin:0}
 <div class="track"><span>原画</span><input aria-label="原画のコマ" type="range" id="time" min="0" max="8" value="8"><output id="count"></output></div>
 <div class="row"><button id="prev" aria-label="前のコマ">‹</button><button id="run">▶ 再生</button><button id="hit">受け渡し</button><button id="speed">1×</button><button id="next" aria-label="次のコマ">›</button></div>
 </section></article>
-<div id="hint">左右にスワイプして視点を変更。給水と襷渡しは、受け渡しの瞬間で止めて16方向から確認できます。</div>
+<button id="match" aria-pressed="false">選手Aを並べて確認</button><div id="hint">左右にスワイプして視点を変更。給水と襷渡しは、受け渡しの瞬間で止めて16方向から確認できます。</div>
 </main>
-<script src="line.js"></script>
+<script src="line.js?v=A1"></script>
 <script>
 const E=EkidenCels,$=id=>document.getElementById(id),cv=$('screen'),g=cv.getContext('2d');
 const names={start:'スタート',group:'集団走行',run:'走行',water:'給水',relay:'襷渡し',kick:'スパート',goal:'ゴール',rest:'ゴール後'};
 const teams=[E.blue,{top:'#f278b6',shorts:'#a03f6a',tas:'#b52e3a',line:'#fdf4ef'}];
 const marks={start:'号砲',group:'正面',run:'正面',water:'受け渡し',relay:'受け渡し',kick:'正面',goal:'ゴール',rest:'休息'};
+let comparing=false;
 let kind='run',frame=0,dir=0,white=false,pink=1,playing=false,rotating=false,loaded=false,speed=1,last=0;
 const modulo=d=>(d%16+16)%16;
-const fps={start:8,group:24,run:24,water:6.7,relay:8,kick:28,goal:8,rest:4};
+const fps={start:8,group:24,run:24,water:7.75,relay:8,kick:28,goal:8,rest:4};
 const portrait=matchMedia('(max-width:720px) and (orientation:portrait)');
 function render(k,i,d,bg=white,team=pink,clock=0){
  d=E.view(k,i,modulo(d));
@@ -69,13 +72,40 @@ function render(k,i,d,bg=white,team=pink,clock=0){
  g.fillStyle='#f9d78e';g.textAlign='right';g.fillText(side+'  '+deg+'°',W-22,32);
  g.save();g.translate(0,head);
  const t=E.pair(k)?E.plan[k].at[i]:k==='goal'?(i-3)*.13:k==='start'?(i-3)*.13:clock;
- E.paint(g,W,H,k,i,d,bg,teams[team],{skin:2,tone:0,shoe:team?4:3},t);
+ E.paint(g,W,H,k,i,d,bg,teams[team],{skin:2,tone:0,shoe:4},t);
  g.restore()
 }
+// Three independently framed, unaltered full-body exposures with one baseline.
+function compareA(team=pink,phase=0){
+ const W=portrait.matches?768:1080,H=portrait.matches?704:672;
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const h=H-64,unit=Math.min(W/2.65,h*.79);
+ g.fillStyle='#10243c';g.fillRect(0,0,W,H);
+ g.textAlign='left';g.textBaseline='middle';g.font='bold 25px "Noto Sans CJK JP",sans-serif';
+ g.fillStyle='#f9d78e';g.fillRect(20,17,5,30);g.fillText('栄冠への襷',41,32);
+ g.fillStyle='#fff';g.fillText('選手A　｜　正面',214,32);
+ g.fillStyle='#fff';g.fillRect(0,64,W,h);
+ const list=[['run',phase%16,.119,'走行'],['water',phase<8?6:12,.445,'給水'],[phase<8?'goal':'rest',phase<8?3:4,.828,phase<8?'ゴール':'ゴール後']];
+ for(const [k,i,pos,label] of list){
+  const card=document.createElement('canvas');card.width=900;card.height=640;
+  E.paint(card.getContext('2d'),900,640,k,i,0,true,teams[team],{tone:0,shoe:4,skin:2});
+  const width=k==='water'?550:k==='run'?242:379,scale=unit/(640*.69);
+  g.drawImage(card,450-width/2,15,width,550,W*pos-width*scale/2,64+h*.45-267*scale,width*scale,550*scale);
+  g.fillStyle='#142a42';g.textAlign='center';g.font='bold 25px "Noto Sans CJK JP",sans-serif';
+  g.fillText(label,W*pos,H-35)
+ }
+}
+function compareMode(on){
+ comparing=on;
+ $('match').setAttribute('aria-pressed',on);$('match').textContent=on?'中継に戻る':'選手Aを並べて確認';
+ if(on){playing=rotating=false}
+ show()
+}
+$('match').onclick=()=>compareMode(!comparing);
 function show(){
  if(!loaded)return;
  dir=E.view(kind,frame,dir);
- render(kind,frame,dir,white,pink,0);
+ if(comparing)compareA(pink,0);else render(kind,frame,dir,white,pink,0);
  const pair=E.pair(kind),length=E.sequences[kind];
  $('view').value=dir;$('view').step=pair?1:2;$('time').max=length-1;$('time').value=frame;
  $('angle').textContent=dir*22.5+'°';$('count').textContent=(frame+1)+' / '+length;
@@ -85,15 +115,16 @@ function show(){
  $('minus').textContent=pair?'−22.5°':'−45°';$('plus').textContent=pair?'＋22.5°':'＋45°';
  $('hit').textContent=marks[kind];$('uniform').textContent=pink?'ピンク':'ブルー';
  for(const [id,v] of Object.entries({street:!white,paper:white,orbit:rotating,side:dir===4}))$(id).setAttribute('aria-pressed',v);
+ if(comparing){$('tag').textContent='選手A　正面比較';$('source').textContent='同じ縮尺';}
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===kind)
 }
-function choose(k){kind=k;dir=k==='relay'||k==='kick'?4:0;frame=0;rotating=false;playing=true;last=performance.now();show()}
+function choose(k){if(comparing)compareMode(false);kind=k;dir=k==='relay'||k==='kick'?4:0;frame=0;rotating=false;playing=true;last=performance.now();show()}
 for(const [k,name] of Object.entries(names)){
  const b=document.createElement('button');b.textContent=name;b.dataset.k=k;b.onclick=()=>choose(k);$('tabs').append(b)
 }
-function look(d){rotating=playing=false;dir=modulo(d);if(E.pair(kind))frame=E.moments[kind];show()}
-function seek(i){rotating=playing=false;frame=Math.max(0,Math.min(E.sequences[kind]-1,i));show()}
-function play(){rotating=false;playing=!playing;if(playing&&frame===E.sequences[kind]-1)frame=0;last=performance.now();show()}
+function look(d){if(comparing)compareMode(false);rotating=playing=false;dir=modulo(d);if(E.pair(kind))frame=E.moments[kind];show()}
+function seek(i){if(comparing)compareMode(false);rotating=playing=false;frame=Math.max(0,Math.min(E.sequences[kind]-1,i));show()}
+function play(){if(comparing)compareMode(false);rotating=false;playing=!playing;if(playing&&frame===E.sequences[kind]-1)frame=0;last=performance.now();show()}
 $('view').oninput=e=>{const n=+e.target.value;look(n);if(n===16){$('view').value=16;$('angle').textContent='360°'}};
 $('time').oninput=e=>seek(+e.target.value);
 const turn=()=>E.pair(kind)?1:2;
@@ -101,8 +132,8 @@ $('minus').onclick=()=>look(dir-turn());$('plus').onclick=()=>look(dir+turn());
 $('side').onclick=()=>look(4);$('hit').onclick=()=>{if(['group','run','kick'].includes(kind))look(0);else seek(E.moments[kind])};$('run').onclick=play;
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;show()};
 $('prev').onclick=()=>seek(frame-1);$('next').onclick=()=>seek(frame+1);
-$('orbit').onclick=()=>{playing=false;if(E.pair(kind))frame=E.moments[kind];rotating=!rotating;last=performance.now();show()};
-$('paper').onclick=()=>{white=true;show()};$('street').onclick=()=>{white=false;show()};$('uniform').onclick=()=>{pink=1-pink;show()};
+$('orbit').onclick=()=>{if(comparing)compareMode(false);playing=false;if(E.pair(kind))frame=E.moments[kind];rotating=!rotating;last=performance.now();show()};
+$('paper').onclick=()=>{if(comparing)compareMode(false);white=true;show()};$('street').onclick=()=>{if(comparing)compareMode(false);white=false;show()};$('uniform').onclick=()=>{pink=1-pink;show()};
 let drag;
 cv.onpointerdown=e=>{if(!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,d:dir};cv.setPointerCapture(e.pointerId);look(dir)};
 cv.onpointermove=e=>{if(e.pointerId===drag?.id)look(drag.d+turn()*Math.round((e.clientX-drag.x)*14/(turn()*cv.clientWidth)))};

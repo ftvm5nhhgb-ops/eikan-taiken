@@ -3,16 +3,27 @@
 (()=>{
 'use strict';
 const base=document.currentScript?.src||document.baseURI;
-const boxes={"race": [[114, 19, 87, 261], [369, 41, 106, 241], null, null, [110, 304, 84, 261], [346, 320, 140, 244], null, null, [73, 585, 132, 256], [300, 600, 198, 242], null, null, [78, 867, 120, 250], [318, 879, 180, 232], null, null, [111, 1144, 80, 250], [352, 1150, 119, 245], null, null], "end": [[78, 11, 196, 270], [342, 19, 162, 262], [639, 29, 105, 252], [900, 77, 104, 205], [91, 296, 167, 264], [346, 300, 157, 261], [638, 308, 95, 253], [894, 360, 109, 201], [90, 575, 138, 255], [357, 579, 132, 259], [644, 588, 90, 251], [894, 641, 123, 198], [92, 846, 148, 260], [357, 856, 127, 256], [639, 870, 88, 245], [892, 917, 118, 196], [82, 1123, 182, 269], [347, 1133, 159, 258], [634, 1149, 98, 243], [893, 1193, 101, 199]], "ref": [[40, 27, 449, 293], [600, 29, 433, 291], [1219, 7, 386, 313], [42, 342, 432, 288], [645, 344, 394, 287], [1204, 349, 368, 282], [30, 663, 402, 275], [630, 667, 396, 271], [1162, 670, 431, 270]], "post": [[48, 20, 416, 280], [624, 20, 412, 281], [1202, 20, 390, 282], [93, 326, 383, 290], [645, 328, 367, 288], [1213, 334, 362, 283], [110, 647, 333, 284], [644, 650, 389, 280], [1182, 650, 420, 281]], "a": [null, null, null, [78, 333, 354, 281], null, [1211, 334, 332, 281], [131, 648, 280, 284], [768, 648, 107, 284], null], "b": [[170, 10, 244, 294], [698, 12, 270, 292], [1246, 11, 284, 293], [126, 329, 333, 289], [623, 331, 440, 286], [1196, 328, 382, 291], [113, 642, 320, 291], [754, 644, 129, 291], null], "front": [[136, 110, 416, 525], [809, 123, 485, 510], [1510, 127, 565, 504]], "water": [[142, 13, 278, 292], [697, 12, 283, 293], [1215, 12, 330, 292], [112, 325, 330, 294], [668, 323, 328, 295], [1226, 324, 324, 295], null, null, null], "wa": [[149, 12, 270, 292], [699, 11, 269, 293], [1256, 12, 253, 292], [126, 323, 267, 295], [665, 323, 278, 295], [1240, 323, 271, 295], [144, 636, 267, 295], [697, 636, 264, 295], null], "wb": [[147, 11, 272, 293], [685, 13, 289, 289], [1247, 15, 269, 287], [151, 330, 280, 291], [661, 327, 350, 297], [1236, 326, 266, 297], [155, 643, 257, 291], [689, 643, 255, 289], null], "sip": [[144, 11, 272, 293], [702, 10, 272, 294], [1225, 11, 271, 293], [141, 324, 275, 296], [692, 323, 282, 296], [1217, 323, 281, 296], [137, 639, 279, 293], [685, 639, 290, 293], [1209, 638, 290, 295]]},images={},sheets=[],cache=new Map();
+const boxes={"race": [[106, 18, 92, 264], [367, 41, 107, 242], null, null, [108, 304, 86, 262], [346, 324, 138, 240], null, null, [70, 584, 134, 258], [299, 600, 194, 243], null, null, [76, 870, 117, 246], [316, 879, 182, 232], null, null, [108, 1141, 85, 254], [348, 1147, 120, 250], null, null], "end": [[77, 10, 197, 273], [342, 18, 159, 265], [634, 26, 107, 258], [898, 75, 104, 209], [90, 296, 168, 265], [346, 301, 156, 261], [637, 308, 97, 254], [892, 357, 110, 205], [89, 573, 136, 258], [354, 581, 133, 257], [640, 587, 94, 252], [890, 637, 127, 202], [90, 846, 151, 262], [355, 858, 126, 255], [632, 871, 94, 243], [890, 914, 115, 200], [81, 1122, 184, 271], [344, 1137, 160, 256], [631, 1150, 103, 243], [893, 1189, 104, 204]], "ref": [[38, 26, 451, 295], [597, 26, 435, 294], [1212, 6, 394, 314], [41, 342, 432, 289], [640, 344, 399, 287], [1202, 349, 366, 283], [29, 666, 401, 272], [627, 668, 399, 268], [1160, 672, 432, 267]], "post": [[48, 19, 417, 280], [624, 19, 411, 283], [1200, 19, 392, 284], [92, 325, 382, 290], [644, 327, 369, 289], [1212, 334, 366, 285], [113, 647, 329, 285], [641, 650, 392, 282], [1178, 650, 426, 283]], "a": [null, null, null, [77, 336, 357, 279], null, [1205, 336, 339, 280], [127, 652, 285, 280], [766, 651, 110, 282], null], "b": [[119, 14, 297, 287], [662, 17, 310, 293], [1229, 17, 309, 294], [103, 330, 354, 294], [614, 331, 447, 289], [1195, 330, 387, 290], [99, 645, 332, 289], [725, 645, 159, 286], null], "front": [[113, 149, 453, 511], [795, 156, 500, 505], [1472, 156, 607, 505]], "water": [[154, 10, 263, 297], [697, 10, 282, 298], [1214, 11, 326, 297], [105, 324, 331, 297], [661, 323, 329, 299], [1218, 323, 327, 299], null, null, null], "wa": [null, [691, 9, 285, 300], null, null, [653, 321, 335, 300], [1210, 321, 331, 301], [114, 635, 320, 298], [675, 635, 312, 297], null], "wb": [[145, 9, 274, 296], [682, 13, 290, 289], [1249, 13, 268, 290], [154, 327, 278, 297], [660, 326, 352, 299], [1235, 326, 268, 299], [151, 643, 262, 291], [695, 644, 250, 288], null], "sip": [[140, 11, 276, 296], [697, 11, 276, 296], [1220, 11, 275, 296], [139, 324, 277, 297], [689, 324, 284, 297], [1214, 324, 282, 297], [134, 639, 282, 295], [683, 639, 291, 295], [1206, 639, 292, 296]], "near": [[151, 9, 262, 299], [693, 9, 279, 299], null, [102, 322, 335, 300], null, null, null, [670, 636, 286, 298], null]},images={},sheets=[],cache=new Map();
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const wrap=a=>(a%360+360)%360,direction=a=>Math.round(wrap(a)/22.5)%16;
 const rgba=c=>/^#[\da-f]{6}$/i.test(c||'')?c.slice(1).match(/../g).map(q=>parseInt(q,16)):null;
 const liveKits=new WeakMap();
 const blue={top:'#386abb',shorts:'#414867',tas:'#8ad2ed',line:'#fffefa'};
+// Type A skin reference measured from the normal running drawing.
+// Per-sheet diffuse colour. One shared palette keeps ink and shadows intact.
+const baseTan={race:[239,202,164],water:[237,198,154],end:[239,204,154],ref:[240,201,162],front:[240,199,156],a:[241,204,166],b:[241,200,155],post:[244,205,163],wa:[243,204,162],wb:[243,204,162],near:[246,202,162],sip:[240,203,163]};
+const sun=[228,197,160];
+const typeA={skin:2,tone:0,shoe:4,cut:0,gear:0,cm:172};
+const liveLook=new WeakMap();
+function raceLook(v,it){
+ const custom=it?.name&&it?.team?.own&&window.__bpwState?.()?.ui?.tasukiLook?.['#'+String(it.name).replace(/[　\s]/g,'')];
+ // Do not apply a random haircut at a cut. Keep the selected colours and saved preferences.
+ return {...typeA,...v,cut:custom?.cut??0,gear:custom?.gear??(v?.manualGear?v.gear:0)}
+}
 let loaded=false;
 const ready=Promise.all(['run','race','end','race-sides','relay-road',...Object.keys(boxes).slice(2)].map(async key=>{
  const im=images[key]=new Image;
- im.src=window.LineArt?.[key]||new URL((key in boxes||key==='run'?'line-':'')+key+'.webp',base).href;
+ im.src=window.LineArt?.[key]||new URL((key in boxes||key==='run'?'line-':'')+key+'.webp?athlete=A1',base).href;
  await im.decode()
 })).then(()=>{sheets[16]=images.run;loaded=true;window.dispatchEvent(new Event('celready'));return true},err=>{console.error(err);return false});
 const stripe=(p,x,y)=>p==='band'?y>.42&&y<.6:p==='yoke'?y<.26:p==='side'?x<.15||x>.85:p==='split'?x>.5:p==='pin'?x*7%1<.18:p==='v'?y<.6&&Math.abs(Math.abs(x-.5)-(.4-y*.66))<.08:p==='sash'?Math.abs(x-y)<.1:false;
@@ -239,14 +250,21 @@ function scene(g,w,h,kind,t,a,s,eye,project,tilt){
  const fade=g.createLinearGradient(0,edge,0,edge+h*.068);fade.addColorStop(0,'#9e9ba5ca');fade.addColorStop(1,'#9e9ba500');g.fillStyle=fade;g.fillRect(0,edge,w,h*.07);g.restore();
 }
 
-const plan={relay:{at:[-1.03,-.88,-.75,-.64,-.52,-.41,-.30,-.18,-.06,.07,.18,.30,.42,.54,.66,.78,.9,1.08]},water:{at:[-1.06,-.78,-.52,-.29,-.09,.095,.22,.34,.46,.58,.70,.82,.94,1.06,1.18,1.34]}};
+const plan={relay:{at:[-1.03,-.88,-.75,-.64,-.52,-.41,-.30,-.18,-.06,.07,.18,.30,.42,.54,.66,.78,.9,1.08]},water:{at:[-1.06,-.88,-.71,-.56,-.39,-.23,-.077,.095,.22,.34,.46,.58,.70,.82,.94,1.06,1.18,1.34]}};
 const cell=(kind,t)=>({i:Math.max(0,plan[kind].at.slice(1,-1).filter(n=>n<=t).length)});
-const sequences={start:10,group:16,run:16,water:15,relay:17,kick:16,goal:9,rest:6};
-const moments={start:3,group:3,run:3,water:4,relay:8,kick:3,goal:3,rest:5};
+const sequences={start:10,group:16,run:16,water:17,relay:17,kick:16,goal:9,rest:6};
+const moments={start:3,group:3,run:3,water:6,relay:8,kick:3,goal:3,rest:5};
 const pair=k=>k==='water'||k==='relay';
 const view=(k,i,d)=>pair(k)?i===moments[k]?d:k==='relay'?4:0:Math.round(d/2)*2%16;
 function artIndex(k,i,d){
- if(k==='water')return i>=6?['sip',i-6]:i!==4||d===0?['water',i]:d<8?['wa',d]:['wb',d-8];
+ if(k==='water'){
+  // One complete pair with one bottle per exposure, always taken with the inside hand.
+  if(i<6)return [['water',0],['near',0],['water',1],['near',1],['water',2],['water',3]][i];
+  if(i>6)return i===7?['water',5]:['sip',i-8];
+  if(d===0)return ['water',4];
+  if(d===2||d===3)return ['near',d===2?7:3];
+  return d<8?['wa',d]:['wb',d-8]
+ }
  if(k==='relay'){
   if(i<8||i===8&&d===4)return ['ref',i];
   if(i>8)return ['post',i===16?8:i-9];
@@ -265,7 +283,7 @@ function memo(id,fn){
 }
 function exposure(k,i,d,team=blue,look={}){
  d=view(k,i,d);
- const [key,n]=artIndex(k,i,d),kit=costume(team,look),id=key+'-'+n+'-'+d+'-'+kit.key;
+ const [key,n]=artIndex(k,i,d),kit=costume(team,look),id='A-'+key+'-'+n+'-'+d+'-'+Number(!!team.noSash)+'-'+kit.key;
  return {key:id,render:()=>memo(id,()=>{
   if(key==='run'){
    const it=classicCel((team.noSash?'plain':'run')+n+'_'+d/2,kit);
@@ -277,48 +295,56 @@ function exposure(k,i,d,team=blue,look={}){
   g.drawImage(images[key],x,y,w,h,0,0,w,h);
   // Apply university colours to the completed drawing, without displacing any pixels.
   const pix=g.getImageData(0,0,w,h),p=pix.data,tint=dxSkin[look.skin]||dxSkin[2];
+  const balance=baseTan[key].map((v,u)=>sun[u]/v*tint[u]);
   for(let j=0;j<p.length;j+=4){
    if(p[j+3]<28)continue;
    const r=p[j],v=p[j+1],b=p[j+2],Y=j/(4*w*h),sat=b-r;
    const X=(j/4%w)/w;
    const helper=k==='water'&&((d>=8&&d<=14)?X<.5:X>.5);
    if(helper)continue;
+   const l=(r+v+b)/3;
    let col,lum=1;
-   if(sat>18&&b>v&&v-r>14&&b-v<.51*sat&&v>134&&Y<.69){
-     if(k==="water"&&X>.41&&X<.59)continue;
-     col=team.noSash?kit.shirt:kit.sash;lum=b/230
-   }else if(sat>34&&b>v+22&&v-r>9&&b>112&&sat/b>.33){
-     col=Y>.74?(k==='relay'?null:kit.shoe):kit.shirt;lum=b/181
-   }else if(Y>.36&&Y<.68&&b-r>13&&b>v+8&&b<152){
-     col=kit.shorts;lum=b/103
-   }else if(r>v+7&&v>b+4&&r>108&&look.skin!=null&&look.skin!==2){
-     for(let u=0;u<3;u++)p[j+u]*=tint[u]
+   if((k==='relay'||Y>.135&&Y<.61)&&r-v>75&&r-b>74&&b-v<22&&b-v> -26&&r>122&&b<140&&v<132){
+    col=team.noSash?kit.shirt:kit.sash;lum=clamp((r+v)/255,.52,1.2)
+   }else if(r-v>24&&b-v>11&&r>b-12&&r>94&&b>71){
+    const shorts=v<124&&b<176&&r-b>31;
+    col=shorts?kit.shorts:kit.shirt;
+    lum=shorts?clamp(l/115,.45,1.35):clamp(l/181,.45,1.34)
+   }else if(r>v+5&&v>b+3&&r-b>14&&r>96){
+    for(let u=0;u<3;u++)p[j+u]*=balance[u]
+   }else if(Y<.33&&l<135&&Math.max(r,v,b)-Math.min(r,v,b)<31){
+    for(let u=0;u<3;u++)p[j+u]=Math.max(8,kit.hair[u]+(l-59)*.81)
+   }else if(Y>.68&&l>96&&Math.max(r,v,b)-Math.min(r,v,b)<33&&look.shoe!==4){
+    for(let u=0;u<3;u++)p[j+u]=kit.shoe[u]*l/224+Math.max(0,l-231)*.7
    }
    if(col)for(let u=0;u<3;u++)p[j+u]=col[u]*lum
   }
   g.putImageData(pix,0,0);
   const unit=key==='ref'?[291,291,286,285,284,282,275,274,270][n]:
-   key==='post'?282:key==='race'?257:key==='end'?[287,262,258,258][n%4]:h;
+   key==='post'?282:key==='race'?259:key==='end'?[286,262,258,258][n%4]:k==='water'?298:h;
   return {c,anchor:w*.5,floor:h,unit}
  })}
 }
 function runner(person,d){
  if(!loaded||person.giver)return;
- if(person.it?.team?.own&&!person.t?.noSash)liveKits.set(person.it.team,person.t);
+ const v=raceLook(person.look,person.it);
+ if(person.it?.team?.own&&!person.t?.noSash&&!person.it.wait){
+  liveKits.set(person.it.team,person.t);liveLook.set(person.it.team,v)
+ }
  const ph=(Math.floor((person.ph||0)*16)%16+16)%16;
  let k='run',i=ph;
  if(person.ready||person.it?.wait){k='start';i=0}
  else if(person.tp!=null&&person.tp>=4){k='goal';i=person.tp}
  else if(person.it?.fin&&person.tp==null&&!person.release5){k='rest';i=4}
  else if(person.look?.state==='kick')k='kick';
- return exposure(k,i,d*2,person.t||blue,person.look||{})
+ return exposure(k,i,d*2,person.t||blue,v)
 }
 function paint(g,w,h,k,i,d,white=false,team=blue,look={},time=0,zoom=1,offset=0){
  if(!loaded)return false;
  d=view(k,i,d);
  const a=d*Math.PI/8,si=Math.sin(a),co=Math.cos(a),tilt=.125,ct=Math.cos(tilt),st=Math.sin(tilt);
  const sprite=exposure(k,i,d,team,look).render();
- const size=Math.min(h*.69*zoom*(look.cm&&!pair(k)?clamp(look.cm/172,.91,1.09):1),w*(k==='relay'?.56:k==='water'?.76:1.08),w*.934*sprite.unit/sprite.c.width);
+ const size=Math.min(h*.69*zoom*(look.cm?clamp(look.cm/172,.91,1.09):1),w*(k==='relay'?.56:k==='water'?.76:1.08),w*.934*sprite.unit/sprite.c.width);
  const floor=h*(.855+offset*.1),s=size/525,cy=floor-s*284;
  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.imageSmoothingQuality='high';
  const project=(x,y,z)=>{const l=z*co-x*si,q=l*ct+y*st;if(q>2140)return null;const f=2380/(2380-q);return {x:w*.5+(x*co+z*si)*s*f,y:cy+(-y*ct+l*st)*s*f,f}};
@@ -333,10 +359,10 @@ function paint(g,w,h,k,i,d,white=false,team=blue,look={},time=0,zoom=1,offset=0)
   g.drawImage(t.c,x-t.anchor*factor,y-t.floor*factor,t.c.width*factor,t.c.height*factor)
  }
  if(k==='group'){
-  const colors=['#c54433','#ee77ae','#158972','#ce922a'];
+  const colors=['#c54433','#3863b4','#158972','#ce922a'];
   for(let m=0;m<4;m++){
    const u=(m<2?.68:.83),cx=w/2+[1,-1,-1,1][m]*Math.min(w*(m<2?.155:.295),size*(m<2?.34:.60));
-   put(exposure('run',(i+3+m*5)%16,d,{top:colors[m],shorts:['#432535','#93335c','#193947','#333347'][m],tas:m===1?'#b8333e':'#f8ebd5'},{tone:m,skin:[2,1,6,3][m],shoe:m}).render(),cx, floor-size*(1-u)*.55,size*u)
+   put(exposure('run',(i+3+m*5)%16,d,{top:colors[m],shorts:['#432535','#2c405c','#193947','#333347'][m],tas:m===1?'#b8333e':'#f8ebd5'},{tone:m,skin:[2,1,6,3][m],shoe:m}).render(),cx, floor-size*(1-u)*.55,size*u)
   }
  }
  put(sprite,w*.5,floor,size,pair(k));g.restore();return true
@@ -344,11 +370,11 @@ function paint(g,w,h,k,i,d,white=false,team=blue,look={},time=0,zoom=1,offset=0)
 let kit=blue,appearance={};
 function uniform(team,v){
  const u=window.__ucUniOf?.(team);
- kit=liveKits.get(team)||(Array.isArray(u)?{top:u[0],line:u[1],pat:u[2],tas:u[3]}:{...team,top:team.top||team.color});appearance=v||{}
+ kit=liveKits.get(team)||(Array.isArray(u)?{top:u[0],line:u[1],pat:u[2],tas:u[3]}:{...team,top:team.top||team.color});appearance={...typeA,...(v||liveLook.get(team))}
 }
 function orbit(g,w,h,k,t,deg,offset=0,zoom=1){
  return paint(g,w,h,k,cell(k,t).i,direction(deg),false,kit,appearance,t,zoom,offset)
 }
 function draw(g,w,h,k,t){return orbit(g,w,h,k,t,k==='relay'?90:0)}
-window.EkidenCels={ready,plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
+window.EkidenCels={type:"A",ready,plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
 })();
