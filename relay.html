@@ -136,7 +136,7 @@ function pose(v,F,n){
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
 })();
-</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=pose34"></script>
+</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=whole35"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
 const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
@@ -268,7 +268,7 @@ $('#glasses').onclick=()=>{
 };
 function choose(kind){
  const stride=kind==='run';
- opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#ef7bb3',uniform:['#ef7bb3','#ffffff','solid','#c65358'],appearance:sample,clean:true};
+ opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#ef7bb3',uniform:['#ef7bb3','#ffffff','solid','#c65358'],appearance:sample,nextAppearance:{get gear(){return sample.gear}},clean:true};
  drag=null;spinning=false;
  $('#cameras').hidden=stride;$('#bearing').hidden=stride;
  cv.style.cursor=stride?'default':'ew-resize';
@@ -298,6 +298,7 @@ names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=na
 angle(2);
 onhashchange=()=>choose(location.hash==='#water'?'water':location.hash==='#run'?'run':'relay');
 onresize=draw;
+window.addEventListener('tasuki-sheet',()=>requestAnimationFrame(draw));
 window.addEventListener('load',()=>requestAnimationFrame(draw));
 onhashchange();
 function tick(now){
