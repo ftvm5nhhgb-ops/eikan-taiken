@@ -136,7 +136,7 @@ function pose(v,F,n){
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
 })();
-</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=pair36"></script>
+</script><script src="stride.js?v=distance37"></script><script src="exchange.js?v=distance37"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
 const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
@@ -158,12 +158,12 @@ function renderPose(id,frame){
  const src=sheet(id);
  if(!ready[id])return;
  function original(n){
-  const key=id+':'+n;
+  const key=id+':'+frame+':'+TasukiStride.has(id);
   if(cels.has(key))return cels.get(key);
   const c=document.createElement('canvas');
   c.width=src[n].width;c.height=300;const g=c.getContext('2d',{willReadFrequently:true});
-  g.drawImage(src[n],0,0);
-  TasukiForm.paint(c,id,n,TasukiForm.style('片岡 颯太',sample),src);
+  g.drawImage(TasukiStride.frame(id,frame,src[n]),0,0);
+  TasukiForm.paint(c,id,n,TasukiForm.style('片岡 颯太',sample),null);
   const pic=g.getImageData(0,0,c.width,300),d=pic.data;
   for(let i=c.width*48*4;i<c.width*180*4;i+=4){
    const r=d[i],m=d[i+1],b=d[i+2],y=Math.floor(i/4/c.width);
@@ -178,9 +178,7 @@ function renderPose(id,frame){
   }
   g.putImageData(pic,0,0);cels.set(key,c);return c
  }
- const k=id+'-'+frame;
- if(!cels.has(k))cels.set(k,TasukiStride.cel(id,frame>>1,frame&1,original(frame>>1),original(0),false,original(4)));
- return cels.get(k)
+ return original(frame>>1)
 }
 function race(g,w,h,pos){
  const frame=Math.floor(pos)%16,id=views[view],im=renderPose(id,frame);
@@ -275,13 +273,13 @@ function choose(kind){
  $('#stage canvas').setAttribute('aria-label',stride?'走行フォーム':'左右にスワイプしてカメラを回転');
  $('footer').textContent=stride?'左右の矢印で1コマずつ確認できます。':'画面を左右にスワイプして視点を変更。受け渡しで瞬間停止。';
  yaw=onMark?(kind==='water'?29:65):kind==='water'?0:45;
- if(orbitMode&&!stride)opt.azimuth=yaw;
+ const userView=new URLSearchParams(location.search); if(orbitMode&&!stride){const deg=Number(userView.get('angle'));if(userView.has('angle')&&Number.isFinite(deg))yaw=((deg%360)+360)%360;opt.azimuth=yaw}
  refreshCamera();
  seek.min=stride?0:-2400;seek.max=stride?15:3020;t=stride?0:-2400;
  $('#angles').hidden=!stride;$('#contact').hidden=stride;
  for(const id of ['run','water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
  $('#place').textContent=stride?'走行フォーム':kind==='water'?'4区　10km地点':'4区 → 5区';
- if(orbitMode&&!stride){t=onMark?(kind==='water'?-180:-450):0;playing(false);draw();return}
+ if(orbitMode&&!stride){t=onMark?(kind==='water'?-180:-450):0;const ms=Number(userView.get("ms"));if(userView.has("ms")&&Number.isFinite(ms))t=Math.min(+seek.max,Math.max(+seek.min,ms));playing(false);draw();return}
  playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw()
 }
 $('#play').onclick=()=>playing(!run);
