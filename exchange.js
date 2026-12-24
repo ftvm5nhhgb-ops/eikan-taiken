@@ -109,15 +109,6 @@ function bottle(g,x,y,angle){
 function cut(g,img,d){
  g.save();g.clip(new Path2D(d));g.drawImage(img,0,0);g.restore()
 }
-function loop(g,k,wrist,low,high){
- const [x,y]=wrist,[a,b]=low;
- g.save();g.lineJoin=g.lineCap='round';
- g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+7,y+18,a+4,b+9,a-5,b);
- g.bezierCurveTo(a-19,b-7,high[0],high[1],x,y);
- g.strokeStyle='#552915cb';g.lineWidth=8;g.stroke();
- g.strokeStyle='rgb('+k.sash.join(',')+')';g.lineWidth=6.5;g.stroke();
- g.strokeStyle='#ffebbb8f';g.lineWidth=1.35;g.stroke();g.restore();
-}
 // One gait clock drives the normal race, the bent runner and the attendant.
 // Each runner keeps moving through the hand-off. Props follow one world-space grip.
 const S=window.TasukiStride;
@@ -172,28 +163,66 @@ function spine(x,y,pitch,roll=0,span=1,rise=1){
  }
 }
 function strideWave(s,id){return Math.cos((26*s+id)*Math.PI/8)}
-// Both feet stay planted through the preload. Lay out the two knees from
-// the ankles and hips in projection. The rear heel rises before toe-off.
-function startLegs(g,k,b,by,t,plant,roll){
- const src=paint(k,'r',0),shorts=paint(k,'r',4);
- const push=ramp(t,-.21,.30),swing=ramp(t,-.04,.30);
- const ground=157;
- function leg(near){
-  const x=b+(near?3:-3),y=by+22;
-  const ax=near?plant+30+6*push:plant-40-12*push+47*swing;
-  const ay=near?ground:ground-18*push-77*swing;
-  const dx=ax-x,dy=ay-y,len=Math.hypot(dx,dy);
-  const flex=Math.sqrt(Math.max(1,59*59-len*len/4));
-  const match=ramp(t,.09,.30);
-  const knee=mix(x+dx*.5+dy/len*flex,b+(near?8:2),match);
-  const ky=mix(y+dy*.5-dx/len*flex,by+(near?79:53),match);
-  const angle=near?-.035+.11*push:.04+1.61*push;
-  S.bone(g,src,'M143 208Q147 197 160 206L175 273L166 282L160 280L136 228Z',150,208,166,276,knee,ky,ax,ay);
-  S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,x,y,knee,ky);
-  S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,ax,ay,angle);
+// One track in road coordinates for both men, camera, shadow and line.
+// A planted shoe travels exactly the negative of the pelvis displacement.
+function relayTrack(t){
+ const after=Math.max(t,0);
+ const a=198*t-94*after*after;
+ const b=t<-.56?-48.72:t<0?-48.72+174*(t+.56)**2/1.12:174*t+149*t*t;
+ const camera=-178*t+75*(1-ramp(t,-2.18,-.56))-192*after*after;
+ return {a,b,camera}
+}
+const footPath=[
+ [38,73,52,141,0],[33,75,31,139,0],[24,77,10,137,0],[14,80,-11,135,6],
+ [2,81,-32,128,25],[-13,82,-53,121,45],[-23,79,-72,107,62],[-24,77,-81,87,78],
+ [-15,75,-76,69,94],[0,72,-58,60,101],[18,64,-37,63,95],[36,55,-14,73,85],
+ [49,46,9,92,63],[52,47,34,112,40],[48,55,55,120,12],[43,66,64,131,-6]];
+function gait(q){
+ const i=Math.floor(q),f=q-i;
+ return footPath[i&15].map((x,j)=>mix(x,footPath[(i+1)&15][j],f))
+}
+function strideHeight(q){
+ const h=[0,2,4,4,2,0,-4,-3],i=Math.floor(q);
+ return mix(h[i&7],h[(i+1)&7],q-i)
+}
+function strideLeg(g,src,x,y,p){
+ const [u,v,a,b,r]=p;
+ S.bone(g,src,'M143 208Q147 197 160 206L175 273L166 282L160 280L136 228Z',150,208,166,276,x+u,y+v,x+a,y+b);
+ S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,x+a,y+b,r*Math.PI/180);
+ S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,x,y+22,x+u,y+v);
+}
+function feet(g,k,x,y,q,start){
+ const src=paint(k,'r',0);
+ for(const far of [true,false]){
+  let p=gait(q+(far?8:0));
+  if(start){
+   const {travel,ground,launch}=start;
+   const ax=(far?-34:31)-travel,ay=ground-19-y,dy=ay-22;
+   const len=Math.hypot(ax,dy),flex=Math.sqrt(Math.max(0,60*60-len*len*.25));
+   const ready=[ax*.5+flex*dy/len,22+dy*.5-flex*ax/len,ax,ay,far?8:0];
+   p=p.map((v,i)=>mix(ready[i],v,far?launch:ramp(launch,.25,1)));
+  }
+  strideLeg(g,src,x,y,p)
  }
- leg(false);leg(true);
- pelvis(g,shorts,b,by,roll);
+ pelvis(g,paint(k,'r',4),x,y,-.055*Math.cos(q*Math.PI/8))
+}
+// A folded strip, not a rigid hoop. The tail lags as the new grip rises.
+function cloth(g,k,x,y,t,wave){
+ const slack=ramp(t,-.74,-.04),drag=ramp(t,.02,.44),tuck=ramp(t,.51,.94);
+ const dx=13+22*slack+17*drag-37*tuck+3*Math.sin(11*t);
+ const dy=47-12*slack+8*drag-5*tuck+3*wave;
+ const X=x-dx,Y=y+dy;
+ function strip(path,light){
+  const d=new Path2D(path);
+  g.lineJoin=g.lineCap='round';
+  g.strokeStyle='#42212bc4';g.lineWidth=7.7;g.stroke(d);
+  g.strokeStyle='rgb('+k.sash.map(c=>Math.round(c*light)).join(',')+')';g.lineWidth=6.3;g.stroke(d);
+  g.strokeStyle='rgba(255,243,204,.46)';g.lineWidth=1.05;g.stroke(d)
+ }
+ g.save();
+ strip('M'+(x-2)+' '+(y+1)+' Q'+(x-9)+' '+(y+12)+' '+(X+5)+' '+(Y-9)+' Q'+(X-8)+' '+Y+' '+(X+4)+' '+Y,.74);
+ strip('M'+(X+4)+' '+Y+' C'+(X+19)+' '+(Y+1)+' '+(x-2)+' '+(y+23)+' '+(x+1)+' '+y,1.13);
+ g.restore()
 }
 function pelvis(g,c,x,y,r){
  g.save();g.translate(x,y+12);g.rotate(r);g.translate(-114,-147);
@@ -201,15 +230,6 @@ function pelvis(g,c,x,y,r){
  g.drawImage(c,107,140,14,12,98,129,31,25);
  cut(g,c,'M94 142L103 126L132 123L137 161L124 166L120 164L118 172Q102 179 90 171Z');
  g.restore();
-}
-function runningLegs(g,k,j,x,y,roll){
- // Let the upper edge of the shorts rotate. Keep both foot contacts in
- // the road frame, including the heel planted on the first stride.
- const src=paint(k,'r',0),shorts=paint(k,'r',4);
- g.save();g.translate(x-114,y-135);
- g.beginPath();g.rect(0,146,255,166);g.clip();
- S.lower(g,src,j,false,shorts);g.restore();
- pelvis(g,shorts,x,y,roll);
 }
 // Counter-swing about the far shoulder. Its upper arm stays rooted
 // behind the chest even as the runner folds over after release.
@@ -220,7 +240,7 @@ function counterSwing(g,k,x,y,f){
 }
 function receive(g,k,t,s,x,y,turn,load,drive){
  const shift=strideWave(s,1),effort=ramp(t,-.56,.19);
- const pitch=-.105-.195*load+.27*effort+.125*turn+.125*drive+.039*turn*shift;
+ const pitch=-.105-.16*load+.145*effort+.165*turn+.095*drive+.03*turn*shift;
  const bare={...k,bare:true,key:k.key+'bare',sash:k.shirt};
  if(turn>=.86){
   const profile=paint(k,'t',10),axis=spine(x,y,pitch-.262);
@@ -257,48 +277,50 @@ function receive(g,k,t,s,x,y,turn,load,drive){
 }
 function renderRelay(g,k,t,s,next,width){
  if(t>=.9){don(g,next,t,s,width);return}
- const advance=ramp(t,-2.35,.025),depart=ramp(t,.1,1.64);
- const load=ramp(t,-1.78,-.63)*(1-ramp(t,-.53,.095));
- const step=ramp(t,-.39,.25),drive=ramp(t,-.15,.25)*(1-ramp(t,.36,.96));
- const pan=21*ramp(t,-.31,.31),plant=71-pan;
- const b=plant-6*load+31*step-63*depart,a=b-176-76*(1-advance)-8*load-264*depart;
- const sa=phase(s,12),sb=phase(s,0),wa=strideWave(s,12),wb=strideWave(s,0);
- const ay=42+bounce(s,12)+3*ramp(t,-.39,0);
- const by=19+9*(1-step)+13*load+bounce(s,0)*step;
- const reach=ramp(t,-.91,-.035),release=ramp(t,.052,.58),pull=ramp(t,.042,.81);
- const carry=(1-reach)*(.5+.5*wa);
- const bend=reach*(1-release);
- const fatigue=ramp(t,.13,.82);
- const give=spine(a,ay,.042*wa+.148*bend+.285*fatigue-.035*(1-reach));
- const [gx,gy]=give.point(17+2*wa,-61);
- const ux=gx+42+46*reach-76*release-39*carry,uy=gy+29-15*reach+25*release+26*carry;
- const wait=1-ramp(t,-1.06,-.175);
- const vx=b-62+108*pull+24*wait-6*load+10*ramp(t,-.45,-.18)*(1-ramp(t,-.18,0)),vy=by-14+Math.sin(pull*Math.PI)*19-19*pull+12*wait;
- const hold=ramp(t,-.14,-.012)*(1-ramp(t,.059,.2));
- const rx=mix(vx,ux+7,hold),ry=mix(vy,uy+2,hold);
- shadow(g,b,176,1);shadow(g,a,205,1);
- const turn=ramp(t,-.042,.226);
- if(t<.295)startLegs(g,next,b,by,t,plant,.048-.135*step);
- else runningLegs(g,next,sb,b,by,-.076*wb);
- const [sx,sy]=receive(g,next,t,s,b,by,turn,load,drive);
- runningLegs(g,k,sa,a,ay,-.073*wa);
+ const {a,b,camera}=relayTrack(t);
+ const ax=-86+a+camera,bx=86+b+camera;
+ const qa=6.3+a/21,qb=1+b/21,wa=Math.cos(qa*Math.PI/8),wb=Math.cos(qb*Math.PI/8);
+ const load=ramp(t,-1.25,-.68)*(1-ramp(t,-.60,-.09)),launch=ramp(t,-.49,-.025);
+ const ay=42+strideHeight(qa),by=13+strideHeight(qb)+10*(1-launch)+16*load;
+ const reach=ramp(t,-.83,-.045),letgo=ramp(t,.035,.38),pull=ramp(t,.035,.62);
+ const offer=reach*(1-letgo),tired=ramp(t,.1,.88);
+ const turn=ramp(t,-.53,-.17),drive=ramp(t,-.45,.08)*(1-ramp(t,.28,.89));
+ const wait=1-ramp(t,-.85,-.21);
+ shadow(g,ax,202,1);shadow(g,bx,173,1);
+ // Incoming runner. The arm is carried in front of the chest, then
+ // extends from the elbow. The free arm takes the next swing on release.
+ feet(g,k,ax,ay,qa);
+ const pitch=.032*wa+.055*offer+.21*tired-.045*(1-reach);
+ const give=spine(ax,ay,pitch);
+ const carry=(1-wa)*.5;
  give.draw(g,()=>{
   g.translate(-136,-135);
-  counterSwing(g,k,145,74,.04+.84*carry+.89*release);
+  counterSwing(g,k,145,74,(1-carry)*.86*(1-reach)+.045+.85*letgo);
   cut(g,paint(k,'t',6),'M56 0H196V60L162 63L150 83L158 96L153 135L115 135L124 117L131 90L138 72L145 62L135 56Z');
  });
- const swap=ramp(t,-.045,.075),px=mix(ux,rx,swap),py=mix(uy,ry,swap),wind=5*Math.sin(s*10);
- loop(g,k,[px,py],[px-26-wind,py+31+wind*.6],[px-47-wind,py+25]);
- const elbowX=gx-7+41*bend-23*release-26*carry,elbowY=gy+43-22*bend-10*carry;
- limb(g,k,gx,gy,elbowX,elbowY,ux-6,uy+3);
- palm(g,k,ux,uy,t>.092?.18:-.24,t>.092&&t<.47);
- // Keep both athletes on one physical grip even while their spines diverge.
- const fold=ramp(t,.24,.64);
- const ex=(sx+rx)*.5+9*wait-29*fold+3*hold;
- const ey=(sy+ry)*.5+5+15*load+24*fold+6*wait;
+ const [gx,gy]=give.point(17,-61);
+ const u=mix(2.13-.82*carry,.61,offer)+(.46+.30*wa)*letgo;
+ const v=mix(.23-.85*carry,-.12,offer)+.81*letgo;
+ const elbowX=gx+44*Math.cos(u),elbowY=gy+44*Math.sin(u);
+ const ux=elbowX+49*Math.cos(v),uy=elbowY+49*Math.sin(v);
+ // Outgoing runner has started his turn before the incoming hand arrives.
+ feet(g,next,bx,by,qb,t<0?{travel:b+48.72,ground:173,launch}:null);
+ const [sx,sy]=receive(g,next,t+.39,(qb-1)/26,bx,by,turn,load,drive);
+ const grasp=ramp(t,-.089,-.005)*(1-ramp(t,.045,.153));
+ const outX=bx-63+113*pull+25*wait-9*load+13*ramp(t,-.52,-.22)*(1-ramp(t,-.22,0));
+ const outY=by-10+7*wait-24*pull+13*Math.sin(pull*Math.PI);
+ const rx=mix(outX,ux+8,grasp),ry=mix(outY,uy+1,grasp);
+ const change=ramp(t,-.012,.049);
+ const px=mix(ux,rx,change),py=mix(uy,ry,change);
+ const ex=(sx+rx)*.5+9*wait-29*pull;
+ const ey=(sy+ry)*.5+3+18*load+27*pull+8*wait;
  const q=Math.atan2(ry-ey,rx-ex);
- limb(g,next,sx,sy,ex,ey,rx-5*Math.cos(q),ry-5*Math.sin(q));
- palm(g,next,rx,ry,q,t<-.025&&t>-1.06);
+ limb(g,k,gx,gy,elbowX,elbowY,ux-6*Math.cos(v),uy-6*Math.sin(v));
+ if(t<.026)limb(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
+ cloth(g,k,px,py,t,wa);
+ palm(g,k,ux,uy,v,t>.052&&t<.29);
+ if(t>=.026)limb(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
+ palm(g,next,rx,ry,q,t<-.012&&t>-.98)
 }
 // The front camera looks along the road. Preserve the hand-painted skyline,
 // move the two verges in perspective and let the attendant drop back in depth.
@@ -415,48 +437,58 @@ function cutHand(g,k){
 }
 // On the cut to the lead camera, the athlete opens the loop, dips through it,
 // slides the long side to the hip and settles back into the normal gait.
+// The leading hand guides one edge over the crown while the other
+// pulls the material down the outside of the opposite shoulder.
 function don(g,k,t,s,width){
  road(g,width,false,s);
  const j=phase(s,1),n=j>>1,y=31+bounce(s,1);
- const lift=ramp(t,.97,1.52),through=ramp(t,1.51,1.99),dip=Math.sin(Math.PI*lift*.6+through*.4*Math.PI);
+ const lift=ramp(t,.96,1.51),through=ramp(t,1.49,1.96);
+ const duck=ramp(t,1.14,1.47)*(1-ramp(t,1.48,1.84));
+ const pull=ramp(t,1.35,1.94),settle=ramp(t,1.87,2.23);
  const bare={...k,bare:true,key:k.key+'bare',sash:k.shirt};
  shadow(g,0,195,1);
  at(g,0,y,()=>{
-  if(t>=2.09){
+  if(t>=2.23){
    const c=paint(k,'f',n),f=frontCel(k,j,c);
    g.drawImage(f,-56,-135);return;
   }
-  const weight=strideWave(s,1),settle=1-ramp(t,1.88,2.09);
-  const tilt=(.054*weight-.098*dip+.093*through)*settle;
-  const chest=spine(56,135,tilt,(.062*weight+.18*through)*settle,1-.04*dip,1-.105*dip);
+  const weight=strideWave(s,1);
+  const tilt=(.049*weight-.117*duck+.06*through)*(1-settle);
+  const chest=spine(56,135,tilt,(.055*weight+.109*pull)*(1-settle),1-.04*duck,1-.117*duck);
   const [nx,ny]=chest.point(1,-86);
-  const x1=nx-57-13-18*lift+14*through,x2=nx-57+17+17*lift-11*through;
-  const y1=-34-84*lift+49*through,y2=-31-83*lift+103*through;
-  function ribbon(draw){
-   g.save();g.lineJoin=g.lineCap='round';g.beginPath();draw();
-   for(const [col,w] of [['#5d291ab5',9],['rgb('+k.sash.join(',')+')',7],['#ffe9b28c',1.1]]){
-    g.strokeStyle=col;g.lineWidth=w;g.stroke()
-   }
+  const x1=nx-57-12-15*lift+11*through,x2=nx-56+13+21*lift-14*pull;
+  const y1=-35-79*lift+34*through,y2=-29-36*ramp(t,1.09,1.48)+57*pull;
+  function band(a,b,c,d,e,f,h,i,back=false){
+   g.save();g.lineCap='round';g.beginPath();g.moveTo(a,b);
+   g.bezierCurveTo(c,d,e,f,h,i);
+   const col='rgb('+k.sash.map(v=>Math.min(255,Math.round(v*(back?.79:1.18)))).join(',')+')';
+   g.strokeStyle='#381525b0';g.lineWidth=10;g.stroke();
+   g.strokeStyle=col;g.lineWidth=8.1;g.stroke();
+   g.translate(0,-1.8);g.strokeStyle='rgba(255,247,218,.34)';g.lineWidth=1;g.stroke();
    g.restore()
   }
-  const top=y1-6-23*lift+30*through;
-  const back=()=>ribbon(()=>{g.moveTo(x1,y1);g.bezierCurveTo(x1-2,top,x2+3,top,x2,y2)});
-  if(lift>.87&&through<.97)back();
+  const top=y1-7-17*lift+24*through;
+  const behind=()=>band(x1,y1,x1+8,top-6*lift,x2-4-20*through,top-18*lift+50*through,x2,y2,true);
+  if(t>1.405)behind();
   at(g,-56,-135,()=>waterBody(g,bare,j,false,false,chest,-.066*weight));
-  at(g,nx-56,ny-135+dip*3,()=>{g.scale(1,1-.09*dip);head(g,k,0,0,0,tilt-.09*dip)});
-  if(lift<=.87)back();
-  ribbon(()=>{g.moveTo(x1,y1);g.bezierCurveTo(x1-1+14*through,y1+55-32*through,x2+12*through,y2+54-61*through,x2,y2)});
+  at(g,nx-56,ny-135+duck*5,()=>{g.scale(1,1-.085*duck);head(g,k,0,0,0,tilt-.16*duck)});
+  if(t<=1.405)behind();
+  const sway=Math.sin(12*t)*(1-lift)*7;
+  band(x1,y1,x1+1+sway+11*pull,y1+66-43*pull,x2-11-pull,y2+48-29*lift-42*pull,x2,y2);
   for(const [side,x,h] of [[-1,x1,y1],[1,x2,y2]]){
-   const e=lift*(1-through),ex=side*(40+18*e);
-   const ey=-28-52*e-(side===-1?through*17:0);
-   const angle=Math.atan2(h-ey,x-ex);
+   const lead=side<0;
    const [sx,sy]=chest.point(side*26,-68);
-   limb(g,k,sx-56,sy-135,ex,ey,x-5*Math.cos(angle),h-5*Math.sin(angle));
-   palm(g,k,x,h,angle)
+   const e=lift*(1-through);
+   const hx=mix(x,side*(28+(lead?1:-1)*weight*12),settle);
+   const hy=mix(h,-25+(lead?1:-1)*weight*28,settle);
+   const ex=side*(39+(lead?16:10)*e-4*settle);
+   const ey=mix(-28-(lead?54:18)*e-(lead?through*18:0),-28,settle);
+   const angle=Math.atan2(hy-ey,hx-ex);
+   limb(g,k,sx-56,sy-135,ex,ey,hx-5*Math.cos(angle),hy-5*Math.sin(angle));
+   palm(g,k,hx,hy,angle)
   }
  })
 }
-
 function label(opt,t){
  return opt.kind==='water'?(t<-.4?'並走してボトルを差し出す':t<.65?'給水':t<2.2?'走りながら給水':'再びペースを上げる'):
  (t<-.43?'次の走者へ':t<.58?'襷渡し':t<.9?'襷を胸元へ引き寄せる':t<2.08?'襷を肩に掛ける':(opt.leg+1)+'区へ')
@@ -468,18 +500,18 @@ function frame(g,w,h,t,opt){
  const [first,last]=(opt.names||'').split(/\s*→\s*/);
  const k=selectRunner(colors,first,opt.appearance),next=selectRunner(colors,last);
  const u=Math.abs(t),s=Math.sign(t)*(.395*Math.min(.57,u)+.76*Math.max(0,u-.57));
- const z=ramp(t,-1.5,-.3)*(1-ramp(t,.24,1.24));
+ const z=water?ramp(t,-1.5,-.3)*(1-ramp(t,.24,1.24)):ramp(t,-1.06,-.21)*(1-ramp(t,.18,.9));
  const showH=Math.min(h,w*1.13),pad=(h-showH)/2;
  const base=Math.min(showH/460,w/467),zoom=base*(1+.17*z);
  const mid=showH*.5,cy=mid-39*base+z*5*base;
  g.save();g.fillStyle='#0b1728';g.fillRect(0,0,w,h);g.translate(0,pad);g.beginPath();g.rect(0,0,w,showH);g.clip();
  g.translate(w*.5,cy);g.scale(zoom,zoom);
  const coast=water&&[3,4,7,8].includes(opt.leg);
- const width=w/zoom,xoff=water?-(s-.12)*188:47-21*ramp(t,-.31,.31)-210*Math.max(0,s-.13),pan=Math.max(-487,Math.min(487,xoff));
+ const width=w/zoom,xoff=water?-(s-.12)*188:relayTrack(t).camera,pan=Math.max(-550,Math.min(550,xoff));
  const scale=Math.max(1.13,(width+2*Math.abs(pan))/1528);
  if(!water&&t<.9)g.drawImage(BG,3,coast?515:3,1530,505,pan-765*scale,252-505*scale*1.1,1530*scale,505*scale*1.1);
  if(!water&&t<.9){
-  const line=pan+22;g.fillStyle='#f9f8e3c2';g.beginPath();g.moveTo(line-16,132);g.lineTo(line-6,132);g.lineTo(line-42,256);g.lineTo(line-59,256);g.fill()
+  const line=pan+61;g.fillStyle='#f9f8e3c2';g.beginPath();g.moveTo(line-16,132);g.lineTo(line-6,132);g.lineTo(line-42,256);g.lineTo(line-59,256);g.fill()
  }
  if(water)renderWater(g,k,t,s,width,coast);else renderRelay(g,k,t,s,next,width);
  g.restore();
