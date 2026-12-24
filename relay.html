@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>栄冠への襷｜走行・給水・襷渡し</title>
+<title>栄冠への襷｜走行・給水・襷渡し・ゴール</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#091425;color:#f6f7f9;font:14px system-ui,sans-serif}body{max-width:850px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom))}
 header,.buttons,.caption{display:flex;align-items:center;justify-content:space-between;gap:7px}
@@ -30,16 +30,15 @@ button#contact{padding-inline:1px;white-space:nowrap;font-size:13px}#prev,#next{
 @media(max-width:350px){.controls{padding-inline:7px}#cameras button{font-size:12px}}
 @media(orientation:landscape) and (max-height:540px){#cameras{margin-top:4px}canvas{height:calc(100dvh - 208px);min-height:130px}input{height:33px}}
 #glasses{flex:0 0 auto;font-size:12px;min-height:35px;padding:5px 8px;border-radius:18px}#place{font-size:12px}#caption{font-size:13px}.caption{padding:8px 9px 0;gap:3px}@media(max-width:365px){#place{font-size:10px}#glasses{font-size:11px;padding:4px 6px}#caption{font-size:11px}}
-</style></head>
+nav button{padding-inline:2px;white-space:nowrap}#caption{font-size:12px;text-align:right}@media(max-width:350px){nav button,#caption,#place{font-size:11px}#glasses{font-size:10px}}@media(orientation:landscape) and (max-height:540px){#stage canvas{height:calc(100dvh - 180px)}} </style></head>
 <body><header><b>栄冠への襷</b><a href="./">体験版を遊ぶ ›</a></header>
-<nav class="buttons"><button id="run">走行</button><button id="water">給水</button><button id="relay">襷渡し</button></nav>
-<section><div id="stage"><canvas tabindex="0" aria-label="駅伝の走行と受け渡しの再生画面"></canvas><div id="bearing" hidden></div></div>
+<nav class="buttons"><button id="run">走行</button><button id="water">給水</button><button id="relay">襷渡し</button><button id="finish">ゴール</button></nav>
+<section><div id="stage"><canvas tabindex="0" aria-label="駅伝の走行と受け渡しの再生画面"></canvas><div id="bearing"></div></div>
 <div class="caption"><small id="place"></small><button type="button" id="glasses" aria-pressed="false">サングラス OFF</button><span id="caption"></span></div>
-<div class="controls"><div class="buttons" id="cameras" role="group" aria-label="カメラの向き" hidden><button id="camLive">中継</button><button id="camFree">360°</button><button id="leftCam" aria-label="左へ45度">−45°</button><button id="rightCam" aria-label="右へ45度">＋45°</button><button id="spin">自動回転</button></div><div id="angles" class="buttons" hidden></div><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
+<div class="controls"><div class="buttons" id="cameras" role="group" aria-label="カメラの向き"><button id="camLive">中継</button><button id="camFree">360°</button><button id="leftCam" aria-label="左へ45度">−45°</button><button id="rightCam" aria-label="右へ45度">＋45°</button><button id="spin">自動回転</button></div><div id="angles" class="buttons" hidden></div><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
 <div class="buttons"><button id="prev" aria-label="前のコマ">‹</button><button id="play">一時停止</button><button id="contact">受け渡し</button><button id="slow" aria-pressed="false">スロー</button><button id="next" aria-label="次のコマ">›</button></div></div></section>
-<footer>左右の矢印で1コマずつ確認できます。</footer>
-<script src="tv-sprites.js?v=1"></script><script>
-window.TasukiForm=(()=>{
+<footer>画面を左右にスワイプして視点を変更。‹ › で1コマずつ再生。</footer>
+<script>window.TasukiForm=(()=>{
 const shoes=['#e64c38','#22bfc0','#f5b92e','#4071df','#f9f4e8','#b682db','#7ac454','#263456'];
 const shoeNames=['朱赤','ターコイズ','山吹','青','白','藤','黄緑','紺'];
 const hair=['#302523','#191c27','#49332d','#31282a','#241f23'];
@@ -50,7 +49,7 @@ const key=name=>String(name||'').replace(/[\s　]/g,'');
 function seed(s){let h=2166136261;for(let a of key(s))h=Math.imul(h^a.charCodeAt(0),16777619);return (h^h>>>16)>>>0}
 function style(name,custom){
  const h=seed(name),a=custom||{},get=(k,n,d)=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<n?a[k]:d;
- const shoe=get('shoe',8,h%8),tone=get('tone',5,h>>>4&3),cut=get('cut',15,(h>>>8)%15),gear=get('gear',4,0),step=get('step',3,(h>>>17)%3),body=get('body',3,(h>>>22)%3);
+ const shoe=get('shoe',8,h%8),tone=get('tone',5,h>>>4&3),cut=get('cut',15,(h>>>8)%15),gear=get('gear',4,[0,0,0,0,0,1,2,3][(h>>>13)%8]),step=get('step',3,(h>>>17)%3),body=get('body',3,(h>>>22)%3);
  return {shoe,tone,cut,gear,step,body,id:[shoe,tone,cut,gear,step,body].join(''),height:[1,.975,1.034][body],width:[1,1.025,.978][body],rate:[1.56,1.645,1.475][step]};
 }
 const intl=name=>/[゠-ヿ]/.test(name)&&/^[゠-ヿA-Za-zＡ-Ｚａ-ｚ・．.＝\s]+$/.test(name.trim());
@@ -135,182 +134,71 @@ function pose(v,F,n){
  return {lift:bob(n,v)*(effort?.46:surge?1.18:1),h:1.8*v.height*(effort?.971:1),w:1.8*v.width*(surge?1.045:1)}
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
-})();
-</script><script src="stride.js?v=distance37"></script><script src="exchange.js?v=distance37"></script>
-<script>
-const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
-const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
-let opt,prev,t=0,run=true,slow=false,view=2;
-const sample={shoe:6,cut:0,gear:0,tone:0};
-const sets={},ready={},source=new Image();
-source.onload=()=>draw();source.src='race-sides.webp?v=ink24';
-function sheet(id){
- if(!sets[id]){
-  const bank=TV3D_DATA.TEX6[id]||TV3D_DATA.TEX4[id];
-  const pics=bank.frames.map(src=>{const im=new Image();im.src=src;return im});
-  sets[id]=pics;
-  Promise.all(pics.map(i=>i.decode())).then(()=>{ready[id]=true;draw()})
- }
- return sets[id]
-}
-const cels=new Map();
-function renderPose(id,frame){
- const src=sheet(id);
- if(!ready[id])return;
- function original(n){
-  const key=id+':'+frame+':'+TasukiStride.has(id);
-  if(cels.has(key))return cels.get(key);
-  const c=document.createElement('canvas');
-  c.width=src[n].width;c.height=300;const g=c.getContext('2d',{willReadFrequently:true});
-  g.drawImage(TasukiStride.frame(id,frame,src[n]),0,0);
-  TasukiForm.paint(c,id,n,TasukiForm.style('片岡 颯太',sample),null);
-  const pic=g.getImageData(0,0,c.width,300),d=pic.data;
-  for(let i=c.width*48*4;i<c.width*180*4;i+=4){
-   const r=d[i],m=d[i+1],b=d[i+2],y=Math.floor(i/4/c.width);
-   if(d[i+3]<9)continue;
-   if(r-m>75&&r-b>77&&m<139){
-    d[i]=r;d[i+1]=.48*r;d[i+2]=.5*r;
-   }else if(b>r+13&&b>=m-6&&b<175){
-    const f=Math.min(1.12,(r+m+b)/196);
-    let col=y>=134?[176,55,116]:[239,123,179];
-    for(let j=0;j<3;j++)d[i+j]=col[j]*f
-   }
-  }
-  g.putImageData(pic,0,0);cels.set(key,c);return c
- }
- return original(frame>>1)
-}
-function race(g,w,h,pos){
- const frame=Math.floor(pos)%16,id=views[view],im=renderPose(id,frame);
- g.fillStyle='#d7dfde';g.fillRect(0,0,w,h);
- const sz=Math.min(h*.83,w*1.03),x=w*.5,y=h*.9;
- if(source.naturalWidth&&view===2){
-  const sc=Math.max(w/1400,h/500);
-  const offset=(w-1530*sc)*.5;
-  g.drawImage(source,3,516,1530,505,offset,0,1530*sc,h)
- }else{
-  const grad=g.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0,'#d4e2ed');grad.addColorStop(.54,'#f7f2e6');grad.addColorStop(.55,'#b4b2af');grad.addColorStop(1,'#666a70');
-  g.fillStyle=grad;g.fillRect(0,0,w,h);
-  g.fillStyle='#ffffffb3';for(let side of [-1,1]){g.beginPath();g.moveTo(x+.12*w*side,h*.55);g.lineTo(x+.54*w*side,h);g.lineTo(x+.58*w*side,h);g.closePath();g.fill()}
- }
- if(!im)return;
- g.save();g.translate(x,y);g.scale(sz/300,sz/300);
- g.save();g.scale(1,.12);const sh=g.createRadialGradient(0,0,1,0,0,85);
- sh.addColorStop(0,'#1621349c');sh.addColorStop(1,'#16213400');g.fillStyle=sh;g.fillRect(-85,-85,170,170);g.restore();
- g.drawImage(im,-im.width/2,-300-TasukiStride.rise(pos/16)*166.67);
- g.restore();
-}
+})();</script><script src="stride.js?v=unified9"></script><script src="exchange.js?v=unified9"></script><script>const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
+const sample={shoe:6,cut:0,gear:0,tone:0,body:0},kinds=['run','water','relay','finish'];
+let opt,prev,t=0,run=false,slow=false,yaw=45,orbitMode=false,spinning=false,drag,loaded=false;
+function pressed(id,v){$('#'+id).setAttribute('aria-pressed',String(v))}
 function draw(){
- if(!opt)return;
  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2.5);
  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);
- const stride=opt.kind==='run';
- if(stride)race(ctx,w,h,t);else TasukiExchange.frame(ctx,w,h,t/1000,opt);
- const label=stride?names[view]+'　'+(Math.floor(t)+1)+' / 16':TasukiExchange.label(opt,t/1000);
+ if(!loaded){ctx.fillStyle='#162338';ctx.fillRect(0,0,w,h);ctx.fillStyle='#f6d993';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText('選手の作画を読み込み中…',w/2,h/2);return}
+ TasukiExchange.frame(ctx,w,h,t/1000,opt);
+ const label=TasukiExchange.label(opt,t/1000);
  if($('#caption').textContent!==label)$('#caption').textContent=label;
- seek.value=stride?Math.floor(t):t;
+ seek.value=Math.round(t)
 }
-function playing(b){run=b;$('#play').textContent=run?'一時停止':'▶ 再生'}
-let orbitMode=new URLSearchParams(location.search).get('orbit')==='1',yaw=45,spinning=false,drag=null;
-function refreshCamera(){
- const i=Math.round(yaw/45)%8,headings=['正面','斜め前','真横','斜め後ろ','背面','斜め後ろ','真横','斜め前'];
- $('#camLive').setAttribute('aria-pressed',!orbitMode);
- $('#camFree').setAttribute('aria-pressed',orbitMode);
- $('#spin').setAttribute('aria-pressed',spinning);
- const hint=orbitMode?headings[i]+'　'+Math.round(yaw)%360+'°':'左右にスワイプ';
- if($('#bearing').textContent!==hint)$('#bearing').textContent=hint;
- $('#bearing').style.setProperty('--angle',yaw+'deg');
-}
+function playing(on){run=on;$('#play').textContent=on?'一時停止':'▶ 再生'}
 function camera(deg,auto=false){
- if(opt.kind==='run')return;
- orbitMode=deg!=null;
- if(orbitMode)yaw=(deg%360+360)%360;
- spinning=auto;
- if(orbitMode)opt.azimuth=yaw;else delete opt.azimuth;
- refreshCamera();draw()
+ orbitMode=deg!=null;spinning=auto;
+ if(orbitMode){yaw=(deg%360+360)%360;opt.azimuth=yaw}else delete opt.azimuth;
+ pressed('camLive',!orbitMode);pressed('camFree',orbitMode);pressed('spin',auto);
+ const hint=orbitMode?['正面','右斜め前','右横','右斜め後ろ','背面','左斜め後ろ','左横','左斜め前'][Math.round(yaw/45)%8]+'　'+Math.round(yaw)%360+'°':'左右にスワイプ';
+ $('#bearing').textContent=hint;$('#bearing').style.setProperty('--angle',yaw+'deg');draw()
 }
+function rotateBy(n){camera((Math.round(yaw/45)+n)*45)}
 $('#camLive').onclick=()=>camera(null);
 $('#camFree').onclick=()=>camera(yaw);
 $('#spin').onclick=()=>camera(yaw,!spinning);
-function rotateBy(n){camera((Math.round(yaw/45)+n)*45)}
-$('#leftCam').onclick=()=>rotateBy(-1);
-$('#rightCam').onclick=()=>rotateBy(1);
-cv.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||opt.kind==='run'||e.button!==0)return;
- drag={x:e.clientX,y:e.clientY,id:e.pointerId,angle:yaw};
- cv.setPointerCapture(e.pointerId);
-});
-cv.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId)return;
- const dx=e.clientX-drag.x;
- if(!drag.moved&&Math.abs(dx)<4)return;
- drag.moved=true;
- camera(drag.angle+360*dx/cv.clientWidth);
-});
-for(const evt of ['lostpointercapture','pointercancel','pointerup'])cv.addEventListener(evt,e=>{if(e.pointerId===drag?.id)drag=null});
-cv.onkeydown=e=>{
- if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
- e.preventDefault();
- const n=e.key==='ArrowRight'?1:-1;
- if(opt.kind==='run')angle((view+n+5)%5);else rotateBy(n)
-};
-
-const onMark=new URLSearchParams(location.search).has('pose');
-$('#glasses').onclick=()=>{
- sample.gear=sample.gear===3?0:3;
- $('#glasses').setAttribute('aria-pressed',String(!!sample.gear));
- $('#glasses').textContent='サングラス '+(sample.gear?'ON':'OFF');
- cels.clear();draw()
-};
+$('#leftCam').onclick=()=>rotateBy(-1);$('#rightCam').onclick=()=>rotateBy(1);
+cv.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){drag={x:e.clientX,yaw};cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(drag&&Math.abs(drag.x-e.clientX)>2)camera(drag.yaw+(e.clientX-drag.x)*360/cv.clientWidth)});
+for(const evt of ['lostpointercapture','pointercancel','pointerup'])cv.addEventListener(evt,()=>{drag=null});
+cv.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();rotateBy(e.key==='ArrowLeft'?-1:1)}};
+$('#glasses').onclick=()=>{sample.gear=sample.gear?0:3;pressed('glasses',!!sample.gear);$('#glasses').textContent='サングラス '+(sample.gear?'ON':'OFF');draw()};
+const query=new URLSearchParams(location.search)
 function choose(kind){
- const stride=kind==='run';
- opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#ef7bb3',uniform:['#ef7bb3','#ffffff','solid','#c65358'],appearance:sample,nextAppearance:{get gear(){return sample.gear}},clean:true};
- drag=null;spinning=false;
- $('#cameras').hidden=stride;$('#bearing').hidden=stride;
- cv.style.cursor=stride?'default':'ew-resize';
- $('#stage canvas').setAttribute('aria-label',stride?'走行フォーム':'左右にスワイプしてカメラを回転');
- $('footer').textContent=stride?'左右の矢印で1コマずつ確認できます。':'画面を左右にスワイプして視点を変更。受け渡しで瞬間停止。';
- yaw=onMark?(kind==='water'?29:65):kind==='water'?0:45;
- const userView=new URLSearchParams(location.search); if(orbitMode&&!stride){const deg=Number(userView.get('angle'));if(userView.has('angle')&&Number.isFinite(deg))yaw=((deg%360)+360)%360;opt.azimuth=yaw}
- refreshCamera();
- seek.min=stride?0:-2400;seek.max=stride?15:3020;t=stride?0:-2400;
- $('#angles').hidden=!stride;$('#contact').hidden=stride;
- for(const id of ['run','water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
- $('#place').textContent=stride?'走行フォーム':kind==='water'?'4区　10km地点':'4区 → 5区';
- if(orbitMode&&!stride){t=onMark?(kind==='water'?-180:-450):0;const ms=Number(userView.get("ms"));if(userView.has("ms")&&Number.isFinite(ms))t=Math.min(+seek.max,Math.max(+seek.min,ms));playing(false);draw();return}
- playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw()
+ loaded=false;const selection=Symbol();window.sceneId=selection;
+ TasukiStride.preload(kind).then(ok=>{
+  if(selection!==window.sceneId)return;
+  loaded=ok.every(Boolean);
+  if(!loaded){$('#caption').textContent='再読込してください';return}
+  draw()
+ })
+ opt={kind,leg:kind==='finish'?10:4,km:10,names:'片岡 颯太 → 田代 航',uniform:['#ef7bb3','#ffffff','solid','#c83e50'],appearance:sample,nextAppearance:{shoe:4,tone:1,body:0,cut:0,get gear(){return sample.gear}},clean:true};
+ for(let id of kinds)pressed(id,id===kind);
+ t=kind==='run'?0:-2400;seek.min=t;seek.max=kind==='run'?3914:3020;
+ $('#contact').textContent=kind==='run'?'接地':kind==='finish'?'ゴール':'受け渡し';
+ $('#place').textContent=({run:'4区',water:'4区　10km',relay:'4区 → 5区',finish:'10区'})[kind];
+ yaw=kind==='water'?26:kind==='relay'?57:44;
+ if(query.has('ms'))t=Math.min(+seek.max,Math.max(+seek.min,+query.get('ms')||0));
+ camera(query.has('angle')?Number(query.get('angle'))||0:orbitMode?yaw:null);
+ playing(!query.has('ms')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
 }
 $('#play').onclick=()=>playing(!run);
-$('#slow').onclick=()=>{$('#slow').setAttribute('aria-pressed',slow=!slow)};
-$('#contact').onclick=()=>{playing(false);spinning=false;refreshCamera();t=0;draw()};
+$('#slow').onclick=()=>pressed('slow',slow=!slow);
+$('#contact').onclick=()=>{playing(false);t=0;camera(orbitMode?yaw:null)};
 seek.oninput=()=>{playing(false);t=+seek.value;draw()};
-function step(n){playing(false);t=opt.kind==='run'?(Math.floor(t)+n+16)%16:Math.max(-2400,Math.min(3020,t+n*1000/30));draw()}
+function step(n){playing(false);t=Math.max(+seek.min,Math.min(+seek.max,t+n*1000/(opt.kind==='run'?24.53:18)));draw()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-for(const id of ['run','water','relay'])$('#'+id).onclick=()=>{if(location.hash!=='#'+id)location.hash=id;else choose(id)};
-function angle(i){
- view=i;[...$('#angles').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));draw()
-}
-names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>angle(i);$('#angles').append(b)});
-angle(2);
-onhashchange=()=>choose(location.hash==='#water'?'water':location.hash==='#run'?'run':'relay');
-onresize=draw;
-window.addEventListener('tasuki-sheet',()=>requestAnimationFrame(draw));
-window.addEventListener('load',()=>requestAnimationFrame(draw));
-onhashchange();
+for(const id of kinds)$('#'+id).onclick=()=>{if(location.hash!=='#'+id)location.hash=id;else choose(id)};
+onhashchange=()=>choose(kinds.includes(location.hash.slice(1))?location.hash.slice(1):'relay');
+onresize=draw;onhashchange()
 function tick(now){
- if(spinning&&!drag&&opt.kind!=='run'){
-  yaw=(yaw+.036*Math.min(60,(now-prev)||0))%360;opt.azimuth=yaw;
-  refreshCamera();if(!run)draw()
- }
- if(run){
-  const dt=Math.min((now-prev)||0,80)*(slow?.333:1);
-  if(opt.kind==='run')t=(t+dt*.025)%16;
-  else {t+=dt;if(t>3020)t=-2400}
-  draw()
- }
+ const dt=Math.min(80,(now-prev)||0);
+ if(run&&loaded){t+=dt*(slow?.333:1);if(t>+seek.max)t=+seek.min;draw()}
+ if(spinning&&!drag)camera(yaw+.036*dt,true);
  prev=now;requestAnimationFrame(tick)
 }
-requestAnimationFrame(tick);
+requestAnimationFrame(tick)
 </script></body></html>
