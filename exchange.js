@@ -61,22 +61,22 @@ function paintGroup(g,w,h,t,opt){
  const look=(n,custom)=>{if(custom?.id)return custom;let f=window.TasukiForm;return f?.style(n||'駅伝',custom||window.__bpwState?.()?.ui?.tasukiLook?.['#'+f.key(n)])};
  const person=(n,o)=>A.costume(team,look(n,o),window.TasukiForm?.intl?.(n));
  const k=person(one,opt.appearance),next=person(two,opt.nextAppearance);
- const cam=orbitCamera(opt)||{a:(solo?44:water?26:57)*degree,e:.11,zoom:1};
+ const cam=orbitCamera(opt)||{a:(solo?0:water?26:57)*degree,e:.11,zoom:1};
  const {a}=cam,sn=Math.sin(a),c=Math.cos(a),dir=(Math.round(a/(Math.PI/4))%8+8)%8;
  const j=Math.round(t*(solo&&!finish?24.53:18)),step=j;
  const post=Math.max(0,t),late=Math.max(0,t-.96),move=post*post-late*late;
- const xA=solo?(finish?317*t-160*(post*post-Math.max(0,t-1)**2):305*t):water?205*t:226*t-115*move;
+ const xA=solo?(finish?317*t-160*(post*post-Math.max(0,t-1)**2):305*t):water?205*t:226*t-73*move-54*(Math.max(0,t-.92)**2-Math.max(0,t-1.72)**2);
  const xB=solo?xA:water?xA+30+112*(1-ramp(t,-1.4,-.24))-211*ramp(t,.22,1.72):158+(t<-.64?-65:t<0?-65+65*((t+.64)/.64)**2:202*t+63*move);
- const zA=solo?0:water?79:36,zB=solo?0:water?-79-42*ramp(t,.08,1):-36;
+ const zA=solo?0:water?79:36+12*ramp(t,.31,1.14),zB=solo?0:water?-79-42*ramp(t,.08,1):-36;
  const depth=Math.abs(sn*(xA-xB)-c*(zA-zB));
  const when=ramp(t,-.62,-.12)*(1-ramp(t,.2,.83));
  const focus=solo?0:water?.5*(1-ramp(t,.48,1.55)):.5*ramp(t,-2.22,-1.13)+.5*ramp(t,.2,1.42);
  const center=mix(xA,xB,focus),lane=mix(zA,zB,focus);
  const e=cam.e+.145*when*(1-ramp(depth,33,119));
- const R=1450,ground=143+Math.min(35,Math.max(0,(k.art?.height||1)-1)*150);
+ const R=1450,ground=140+Math.min(33,Math.max(0,(k.art?.height||1)-1)*150);
  const room=solo?334:Math.max(404,depth+200)*(1-ramp(t,.34,1.29))+352*ramp(t,.34,1.29);
  const tall=Math.max(1,k.art?.height||1,solo||water?1:next.art?.height||1);
- const scale=Math.min(h/(solo?397:442+63*when),w/room)*cam.zoom/Math.max(1,tall/1.12);
+ const scale=Math.min(h/(solo?366:422+66*when),w/room)*cam.zoom/Math.max(1,tall/1.075);
  const W=w/scale,H=h/scale;
  g.save();g.scale(scale,scale);
  function project(p){
@@ -124,12 +124,14 @@ function paintGroup(g,w,h,t,opt){
   }}
  }
  const first=project([xA,ground,zA]),second=project([xB,ground,zB]);
- const p=figure(solo?kind:water?'water':'in',step,first,k),q=solo?null:figure(water?'crew':'out',step,second,water?{key:'crew'}:next);
+ const follow=kind==='relay'&&t>.27&&t<1.65;
+ const clock=follow?Math.round(18*t-4.6*Math.max(0,t-.45)**2)+12:kind==='relay'&&t>=1.65?Math.min(20,Math.round(7+(t-1.65)*18)):step;
+ const p=figure(follow?'plain':solo?kind:water?'water':'in',clock,first,k),q=solo?null:figure(water?'crew':'out',!water&&t>.72?Math.round((t-.72)*24.53)+13:step,second,water?{key:'crew'}:next);
  if(!p||(!solo&&!q)){g.restore();return}
  if(q){
   // Use a single point of contact. Translate the entire cel including the
   // prop. Compensation falls away before either runner resumes their stride.
-  const strength=ramp(t,-.58,-.058)*(1-ramp(t,.055,.55))
+  const strength=ramp(t,-.58,-.058)*(1-ramp(t,.055,water?.55:.27))
   if(strength>0){
    const target=0;
    const l=figure(water?'water':'in',target,first,k),r=figure(water?'crew':'out',target,second,water?{key:'crew'}:next);

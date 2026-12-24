@@ -144,8 +144,8 @@ function pose(v,F,n){
  return {lift:bob(n,v)*(effort?.46:surge?1.18:1),h:1.8*v.height*(effort?.971:1),w:1.8*v.width*(surge?1.045:1)}
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
-})();</script><script src="stride.js?v=sketch10"></script><script src="exchange.js?v=sketch10"></script><script>const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
-const sample={shoe:6,cut:2,gear:0,tone:0,body:0,skin:2,cm:172},mate={shoe:4,cut:16,tone:4,gear:0,body:0,skin:6,cm:180},kinds=['run','water','relay','finish'];
+})();</script><script src="stride.js?v=classic11"></script><script src="exchange.js?v=classic11"></script><script>const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
+const sample={shoe:6,cut:0,gear:0,tone:0,body:0,skin:2,cm:172},mate={shoe:4,cut:0,tone:0,gear:0,body:0,skin:2,cm:172},kinds=['run','water','relay','finish'];
 let opt,prev,t=0,run=false,slow=false,yaw=45,orbitMode=false,spinning=false,drag,loaded=false;
 function pressed(id,v){$('#'+id).setAttribute('aria-pressed',String(v))}
 function draw(){
@@ -185,12 +185,12 @@ function choose(kind){
   if(!loaded){$('#caption').textContent='再読込してください';return}
   draw()
  })
- opt={kind,leg:kind==='finish'?10:4,km:10,names:'片岡 颯太 → 田代 航',uniform:['#ef7bb3','#ffffff','solid','#c83e50'],appearance:sample,nextAppearance:mate,clean:true};
+ opt={kind,leg:kind==='finish'?10:4,km:10,names:'片岡 颯太 → 田代 航',uniform:['#ef7bb3','#ffffff','solid','#c83e50'],appearance:kind==='relay'?sample:new Proxy(sample,{get:(v,p)=>p==='shoe'?4:v[p]}),nextAppearance:mate,clean:true};
  for(let id of kinds)pressed(id,id===kind);refreshDesigner(kind);
  t=kind==='run'?0:-2400;seek.min=t;seek.max=kind==='run'?3914:3020;
  $('#contact').textContent=kind==='run'?'接地':kind==='finish'?'ゴール':'受け渡し';
  $('#place').textContent=({run:'4区',water:'4区　10km',relay:'4区 → 5区',finish:'10区'})[kind];
- yaw=kind==='water'?26:kind==='relay'?57:44;
+ yaw=kind==='water'?26:kind==='relay'?57:0;
  if(query.has('ms'))t=Math.min(+seek.max,Math.max(+seek.min,+query.get('ms')||0));
  camera(query.has('angle')?Number(query.get('angle'))||0:orbitMode?yaw:null);
  playing(!query.has('ms')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
@@ -205,7 +205,7 @@ for(const id of kinds)$('#'+id).onclick=()=>{if(location.hash!=='#'+id)location.
 onhashchange=()=>choose(kinds.includes(location.hash.slice(1))?location.hash.slice(1):'relay');
 let current=sample;
 const presets=[{...sample},{...mate}];
-const restoreKey='tasuki-sketch-sample-10';
+const restoreKey='tasuki-classic-sample-11';
 try{
  const data=JSON.parse(localStorage.getItem(restoreKey));
  [sample,mate].forEach((v,i)=>{
