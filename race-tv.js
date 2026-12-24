@@ -261,7 +261,7 @@ function pA(t,n,a={}){Ya(),So=null;const e=sA(n),l=e.C;if(!l.road&&window.Tasuki
  i.gun=0;i.speed=3;i.msgs=[];
 i.switch395=(k,a,b,start)=>{
  const time=dist=>dist<0&&k===4?team.roadStart[3]+Mn(team.secs[3],l.len[3]+dist):team.roadStart[k]+Mn(team.secs[k],dist);
- i.leg397=k;i.from397=a;i.to397=b;i.loopStart394=time(a);i.loopEnd394=time(b-.01);i.arrived397=false;
+ i.leg397=k;i.from397=a;i.to397=b;i.loopStart394=time(a);i.loopEnd394=k===3&&b===20900?time(b)+1.4:time(b-.01);i.arrived397=false;
  i.seek394=dist=>{i.arrived397=false;i.T=time(ee(dist,a,b-.01));i.camOff=0;i.lastBoard=0;i.camD=l.start[k]+dist};
  Sa(k===0?"city395":k===4?"yumoto":k===3?"oiso":"bay394");i.seek394(start)
 };
@@ -928,6 +928,62 @@ function exchangeRate(t,dt,rate){
  if(!next)return rate;
  return Math.min(rate,Math.max(rate>5?1.65:1,(next.at-2.45-t.T)/dt));
 }
+// Illustrated pair close-ups in the leg four broadcast. No simulation state is
+// written by the renderer. Other legs, user-controlled runs and manual orbit
+// keep their original cameras. Use the previous cuts if assets are unavailable.
+const celRoot4=new URL('pair-cels/',document.currentScript?.src||document.baseURI);
+const celTimes4=new WeakMap();
+let celLoading4=false,celReady4=false;
+function showPair4(t){
+ const m=t.M,c=m.C,o=m.own;
+ if(!/箱根/.test(c.title||"")||c.start.length!==10||m.day!==0||t.cam!=="own"||
+    t.phase!=="race"||t.sr||t.manualRelay||t.call||t.gun||!o?.secs?.[3]||
+    !Number.isFinite(o.roadStart[3])||t.speeds[t.speed]>5)return false;
+ const section=o.secs[3],start=o.roadStart[3];
+ if(t.T<start-5||t.T>start+section.dur+3.2)return false;
+ if(!celLoading4){
+  celLoading4=true;
+  const script=document.createElement("script");
+  script.onload=()=>window.EkidenCels?.ready.then(ok=>{celReady4=ok});
+  script.src=new URL("cels.js",celRoot4).href;document.head.appendChild(script)
+ }
+ if(!celReady4||!t.W||!t.H||window.TV3D?.getCam?.()==="orb")return false;
+ let cache=celTimes4.get(section);
+ if(!cache||cache.segs!==section.segs||cache.dur!==section.dur){
+  const seconds=[10000,15000].map(mark=>{
+   let a=0,b=section.dur;
+   for(let j=0;j<24;j++){const mid=(a+b)/2;if(nn(section,mid)<mark)a=mid;else b=mid}
+   return (a+b)/2;
+  });
+  cache={seconds,dur:section.dur,segs:section.segs};celTimes4.set(section,cache);
+ }
+ const baton=o.roadStart[4],relay=Number.isFinite(baton)&&!o.kuri?.[4]&&
+   Math.abs(baton-start-section.dur)<.2&&Math.abs(t.T-baton)<3.2;
+ const stop=relay?null:cache.seconds.findIndex(q=>Math.abs(t.T-start-q)<3.2);
+ if(!relay&&stop<0)return false;
+ const elapsed=relay?t.T-baton:t.T-start-cache.seconds[stop];
+ const kind=relay?'relay':'water', film=window.EkidenCels,at=film.plan[kind].at;
+ // Suppress the old cut for the entire original window. The 3D course
+ // remains in motion before and after the newly timed illustrated segment.
+ if(elapsed<at[0]||elapsed>=at[at.length-1])return true;
+ const g=t.g,w=t.W,h=t.H,s=Math.min(w/960,h/540);
+ g.save();
+ try{
+  g.setTransform(t.dpr,0,0,t.dpr,0,0);
+  g.globalAlpha=Math.min(1,(elapsed-at[0])/.10,(at[at.length-1]-elapsed)/.10);
+  const vh=Math.min(h,w*.8),y=(h-vh)/2;
+  g.translate(0,y);
+  film.draw(g,w,vh,kind,elapsed);
+  const size=Math.max(13,Math.min(22,21*s));
+  g.font="bold "+size+"px sans-serif";g.textBaseline="middle";g.textAlign="left";
+  const name=relay?"4区 → 5区　小田原中継所":"4区　"+(stop?15:10)+"km　給水";
+  g.fillStyle="#10263bef";g.fillRect(8,8,g.measureText(name).width+size*1.5,size*1.9);
+  g.fillStyle="#f3c46c";g.fillRect(8,8,4,size*1.9);
+  g.fillStyle="#fff";g.fillText(name,8+size*.8,8+size*.95);
+ }finally{g.restore()}
+ return true
+}
+
 function showExchange(t){
  const event=closeUpAt(t);
  const soon=event||closeUpAt(t,40);
@@ -935,6 +991,7 @@ function showExchange(t){
  const wrap=t.g?.canvas?.parentElement;
  if(wrap&&wrap.classList.contains('tv-canvas-wrap')&&wrap.classList.contains('ts-exchange')!==!!event)
    wrap.classList.toggle('ts-exchange',!!event);
+ if(showPair4(t))return;
  if(event){
    const runners=t.M.own.splits||[],i=event.leg-1;
    const runnerLook=k=>{

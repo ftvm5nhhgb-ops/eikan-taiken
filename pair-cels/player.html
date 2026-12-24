@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>栄冠への襷｜4区 中継リプレイ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1723;color:#f3f4ea;font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;font-weight:600;min-height:100dvh;display:grid;place-items:center}main{width:min(100%,1040px);padding:16px clamp(10px,3vw,26px)}button,input{cursor:pointer;touch-action:manipulation}button{font:inherit;color:inherit;background:#1d3244;border:0;min-height:44px;border-radius:6px;padding:0 15px;white-space:nowrap}button:focus-visible{outline:3px solid #ffc95e;outline-offset:2px}button[aria-pressed=true],#play{background:#f8cd72;color:#132538}header,nav,footer,.row{display:flex;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:15px}h1{font-family:serif;margin:0;font-size:clamp(21px,4vw,31px);letter-spacing:.08em}nav button{font-size:14px}canvas{display:block;width:100%;height:auto;background:#122433;border-radius:5px}footer{justify-content:space-between;flex-wrap:wrap}.scrub{margin:13px 0;display:grid;align-items:center;grid-template-columns:1fr auto;gap:15px}input{width:100%;accent-color:#f8cd72;height:26px;margin:0}output{color:#cad9db;font:600 14px system-ui;font-variant-numeric:tabular-nums}#hit{color:#f9d38a}#play{min-width:76px}small{display:block;color:#adbfcd;font-size:12px;margin-top:16px;font-weight:400}#status{font-size:14px;color:#f9d38a} @media(max-width:580px){main{padding:14px 9px}button{font-size:13px;padding:0 11px}h1{font-size:21px}nav,.row{gap:5px}footer .row:first-child{flex:1 0 100%}footer button{flex-grow:1}footer .row:last-child{flex:1}#play{min-width:64px}nav button{padding:0 13px}small{line-height:1.7}}@media(orientation:landscape) and (max-height:530px){main{padding:6px;max-width:calc((100dvh - 130px)*1.6)}header{margin:0 0 4px}small{display:none}button,nav button{padding:0 6px;font-size:12px;min-height:33px}.scrub{margin:3px 0}h1{font-size:17px}footer{flex-wrap:nowrap}footer .row:first-child{flex:1}.row{gap:4px}}
+</style>
+<main><header><h1>栄冠への襷</h1><nav><button id="water">給水</button><button id="relay">襷渡し</button></nav></header>
+<div id="status">読み込み中…</div><canvas width="960" height="600" id="screen" aria-label="４区のアニメーション"></canvas>
+<div class="scrub"><input id="seek" type="range" min="0" max="16" step="1" value="0" aria-label="コマ送り"><output id="count"></output></div>
+<footer><div class="row"><button id="prev" aria-label="前のコマ">◀︎</button><button id="play">一時停止</button><button id="next" aria-label="次のコマ">▶︎</button><button id="hit">受け渡し</button></div><div class="row"><button data-speed=".25">0.25倍</button><button data-speed=".5">0.5倍</button><button data-speed="1">1倍</button></div></footer>
+<small>場面を選ぶと繰り返し再生します。「受け渡し」で手元に注目するコマに止まります。</small></main>
+<script src="cels.js"></script>
+<script>
+const $=q=>document.querySelector(q),screenEl=$('#screen'),g=screenEl.getContext('2d'),film=window.EkidenCels;
+let kind='water',t=0,playing=true,rate=1,then=0,loaded=false,idx=0;
+function broadcast(k,t,s=1){
+ const v=film.cell(k,t).i,isR=k==='relay';
+ g.fillStyle='#10263b';g.fillRect(0,0,960,600);
+ g.save();g.translate(0,60);film.draw(g,960,540,k,t);g.restore();
+ g.fillStyle='#f3c46c';g.fillRect(20,15,5,30);
+ g.font='bold 24px "Noto Sans CJK JP",sans-serif';g.textBaseline='middle';g.textAlign='left';
+ g.fillText(isR?'4区 → 5区':'4区',43,31);
+ g.fillStyle='#fff';g.fillText(isR?'小田原中継所　襷渡し':'10 km地点　給水',isR?184:116,31);
+ g.fillStyle='#c5e6ec';g.textAlign='right';g.font='bold 21px "Noto Sans CJK JP",sans-serif';
+ g.fillText(s===1?'等速　1×':'リプレイ　'+s+'×',934,31);
+ return v
+}
+function refresh(){
+ if(!loaded)return;
+ idx=broadcast(kind,t,rate);$('#seek').value=idx;$('#count').textContent=(idx+1)+' / 17';
+ $('#play').textContent=playing?'一時停止':'再生';
+ for(const k of ['relay','water'])$('#'+k).setAttribute('aria-pressed',kind===k);
+ document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===rate))
+}
+function start(k){kind=k;t=film.plan[k].at[0];playing=true;then=0;refresh()}
+function step(i){playing=false;i=Math.max(0,Math.min(16,i));const a=film.plan[kind].at;t=i===8?0:(a[i]+a[i+1])/2;refresh()}
+function toggle(){playing=!playing;then=0;refresh()}
+for(const k of ['relay','water'])$('#'+k).onclick=()=>start(k);
+$('#prev').onclick=()=>step(idx-1);$('#next').onclick=()=>step(idx+1);$('#hit').onclick=()=>step(8);
+$('#seek').oninput=e=>step(+e.target.value);$('#play').onclick=toggle;screenEl.onclick=toggle;
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{rate=+b.dataset.speed;refresh()});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(idx+(e.key==='ArrowLeft'?-1:1))}if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}});
+function tick(now){if(playing){const a=film.plan[kind].at;t+=then?Math.min(.12,(now-then)*.001)*rate:0;
+ if(t>a.at(-1)+.23*rate)t=a[0];refresh()}then=now;requestAnimationFrame(tick)}
+film.ready.then(r=>{if(!r){$('#status').textContent='画像を読み込めませんでした。';return}$('#status').hidden=true;loaded=true;start('water');requestAnimationFrame(tick)});
+</script></html>
