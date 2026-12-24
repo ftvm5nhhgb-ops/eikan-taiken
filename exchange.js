@@ -54,18 +54,27 @@ function paint(k,tag,n){
  c.width=src.width;c.height=src.height;
  const g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(src,0,0);
- if(k.art&&tag!=='w')window.TasukiForm.paint(c,tag==='f'?'aF':tag==='d'?'n45f':'aS',n,k.art,null);
+ // At this scale the additional hairstyle covers the original fringe and
+ // doubles the crown. Keep the artist's silhouette, colour and race gear.
+ if(k.art&&tag!=='w')window.TasukiForm.paint(c,tag==='f'?'aF':tag==='d'?'n45f':'aS',n,{...k.art,cut:0},null);
  const image=g.getImageData(0,0,c.width,c.height),d=image.data;
  for(let a=0;a<d.length;a+=4){
   if(d[a+3]<9)continue;
   const r=d[a],v=d[a+1],b=d[a+2],x=(a/4)%c.width,y=Math.floor(a/4/c.width);
   if(y<48||y>=(tag==='w'?297:183))continue;
   let col,base=65;
-  if(tag==='f'&&k.bare&&y>=53&&y<135&&Math.abs(x-(40+.47*(y-53)))<8.1){
-    const f=1.04+.025*Math.sin(y*.34);
-    const trim=stripe(k.pat,(x-37)/39,(y-56)/88);
-    for(let j=0;j<3;j++)d[a+j]=(trim?k.trim:k.shirt)[j]*f;
-    continue;
+  if(tag==='f'&&k.bare&&y>=50&&y<=128){
+    // Rebuild the native singlet between its seams *before* applying school trim.
+    // The red sash includes two very dark ink edges as well as its centre.
+    const cloth=y>71?x>=37&&x<=(y<109?76:79):
+      x>=37&&x<=44+(y-51)*.39&&!(v>122&&r>164);
+    if(cloth&&!(r>157&&v>128&&r-b>38&&y<105)){
+     const crease=Math.sin(x*.25+y*.52)*Math.max(0,y-90)/295;
+     const light=1.08+.15*Math.sin((x-37)*.088)+crease+.022*Math.cos(y*.62+x*.16)+.035*Math.sin(x*1.43-y*1.79);
+     const trim=stripe(k.pat,(x-46)/39,(y-56)/88);
+     for(let j=0;j<3;j++)d[a+j]=(trim?k.trim:k.shirt)[j]*light;
+     continue;
+    }
   }
   if(r>110&&r-v>85&&r-b>80&&v<130&&b<105){col=k.sash;base=134}
   else if(b>r+12&&b>=v-6&&Math.max(r,v,b)<175){
@@ -130,12 +139,13 @@ function head(g,k,x,y,dir,tilt=0){
  g.save();g.translate(x,y);g.rotate(tilt);
  if(dir<0)g.scale(-1,1);
  if(Math.abs(dir)===2){
-  g.translate(-164,-51);cut(g,paint(k,'t',10),'M145 0H207V51L172 49L170 55L157 54L157 42L142 33Z')
+  g.translate(-164,-49);
+  cut(g,paint(k,'t',10),'M142 0H207V51L180 49L178 47L172 51L166 51L162 49L162 44L142 36Z')
  }else if(dir){
-  g.scale(.86,.86);g.translate(-111,-56);
-  cut(g,paint(k,'d',0),'M87 0H149V62L117 59L103 54L100 49L85 41Z')
+  g.scale(.78,.78);g.translate(-111,-56);
+  cut(g,paint(k,'d',0),'M87 0H149V62L117 61L106 59L103 49L85 41Z')
  }else{
-  g.translate(-57,-49);cut(g,paint(k,'f',0),'M32 0H82V46L70 46L65 50H49L43 45H32Z')
+  g.translate(-57,-49);cut(g,paint(k,'f',0),'M32 0H82V46L70 46L65 52H49L43 45H32Z')
  }
  g.restore();
 }
@@ -154,37 +164,59 @@ function palm(g,k,x,y,rotation,open=false){
  if(open)S.pivot(g,paint(k,'t',10),'M60 115L79 115L88 123L86 142H60Z',80,125,x,y,rotation-2.35);
  else S.pivot(g,paint(k,'t',2),'M189 103L196 94L211 91L210 109L200 111L189 111Z',201,103,x,y,rotation+.34);
 }
+// The outgoing athlete opens his chest toward the incoming runner. Register
+// the collar to the waist and rotate the shoulders with the turn. Never mirror
+// the forward chest underneath a backwards-facing chin.
+function receive(g,k,t,sb,turn,lean){
+ const profile=paint(k,'t',10),swing=.5+.5*Math.cos(sb*Math.PI/8);
+ if(turn>=1){
+  S.pivot(g,profile,'M166 106L184 104L193 88H211V118H161Z',165,113,165,113,-.19+swing*.26);
+  // One uncut drawing from the waist all the way up to the hair.
+  cut(g,profile,'M128 0H208V65L177 83L170 105L165 122L162 135H122L131 115L141 82L150 68L148 56L142 47Z');
+  return;
+ }
+ const bare={...k,bare:true,key:k.key+'bare',sash:k.shirt};
+ const shoulder=141+lean*.80,span=23-17*turn;
+ // Use the complete bent arm from the front running drawing as the
+ // counter-swing. Its original fist and sleeve stay together.
+ const counter=()=>S.pivot(g,paint(k,'f',0),
+  'M75 53Q89 54 94 78L104 104Q104 120 91 117L83 103L72 98L69 87L72 83L79 82L76 73Z',
+  81,66,shoulder+span,66,-.15+.23*swing-.35*turn);
+ if(turn>.4)counter();
+ g.save();
+ g.translate(141,135);
+ g.transform(1-.19*turn,0,-lean/86,1,0,0);
+ g.translate(-57,-135);
+ cut(g,paint(bare,'f',4),'M49 48L62 47L66 50L75 54L77 60L77 85L76 114L77 128L72 135H39L35 115L37 82L33 56L48 51Z');
+ cut(g,paint(bare,'f',0),'M31 58L39 53L53 84L53 113L35 113L34 85Z');
+ g.restore();
+ if(turn<=.4)counter();
+ const dir=t<.015?-2:t<.085?-1:t<.145?0:1;
+ head(g,k,141+lean,49,dir,dir===-2?-.105-.15*ramp(t,-.56,0):dir*.069);
+}
 function renderRelay(g,k,t,s,next,width){
  if(t>=.9){don(g,next,t,s,width);return}
  const advance=ramp(t,-1.95,-.02),depart=ramp(t,.14,1.83);
- const b=77*(1-depart),a=b-154-98*(1-advance)-315*depart;
+ const b=83*(1-depart),a=b-166-86*(1-advance)-315*depart;
  const sa=phase(s,12),sb=phase(s,1),ay=42+bounce(s,12),by=18+bounce(s,1);
  const reach=ramp(t,-.84,-.09),release=ramp(t,.065,.76),pull=ramp(t,.085,.85);
  const carry=(1-reach)*(.5+.5*Math.cos(sa*Math.PI/8));
  const ux=a+62+41*reach-78*release-43*carry,uy=ay-32-9*reach+25*release+29*carry;
  const wait=1-ramp(t,-1.27,-.34);
  const gather=wait*(.5+.5*Math.sin(sb*Math.PI/8));
- const vx=b-54+95*pull+28*wait+35*gather,vy=by-4+Math.sin(pull*Math.PI)*19-25*pull+9*wait-10*gather;
+ const vx=b-62+103*pull+28*wait+35*gather,vy=by-4+Math.sin(pull*Math.PI)*19-25*pull+9*wait-10*gather;
  const hold=ramp(t,-.21,-.035)*(1-ramp(t,.085,.31));
  const rx=mix(vx,ux+8,hold),ry=mix(vy,uy+3,hold);
  shadow(g,b,176,1);shadow(g,a,205,1);
- // Keep the receiving runner looking over his right shoulder until the grip closes.
- {
-  legs(g,next,sb,b,by);
-  at(g,b-141,by-135,()=>{
-   const f=.5+.5*Math.cos(sb*Math.PI/8);
-   S.pivot(g,paint(next,'t',10),'M166 106L184 104L193 88H211V118H161Z',165,113,165,113,-.19+f*.26);
-   cut(g,paint(next,'t',10),'M157 49L167 49L171 57L177 83L170 105L165 122L162 134H122L131 115L141 82L150 68L148 56L156 53Z');
-   g.fillStyle='#deb38b';g.beginPath();g.ellipse(163,50,7.6,7,-.22,0,Math.PI*2);g.fill();
-   head(g,next,163,53,t<.115?-1:t<.235?0:t<.36?1:2,t<.2?-.13:.02);
-  });
- }
+ const turn=ramp(t,.005,.235),lean=5+5*ramp(t,-.7,-.02)+13*turn;
+ legs(g,next,sb,b,by);
+ at(g,b-141,by-135,()=>receive(g,next,t,sb,turn,lean));
  // Incoming athlete keeps the free arm back and drives the folded loop forward.
  legs(g,k,sa,a,ay);
  at(g,a-136,ay-135,()=>{
   const swing=-.08+.10*Math.sin(sa*Math.PI/8)-.76*carry;
   S.pivot(g,paint(k,'t',6),'M63 72L140 62L131 86L115 92L95 150H62Z',134,76,134,76,swing);
-  cut(g,paint(k,'t',6),'M56 0H196V60L162 63L146 87L161 95L153 134L115 134L124 117L131 90L138 72L145 62L135 56Z')
+  cut(g,paint(k,'t',6),'M56 0H196V60L162 63L150 83L158 96L153 134L115 134L124 117L131 90L138 72L145 62L135 56Z')
  });
  {
   const swap=ramp(t,-.045,.075),px=mix(ux,rx,swap),py=mix(uy,ry,swap);
@@ -195,9 +227,10 @@ function renderRelay(g,k,t,s,next,width){
  limb(g,k,a+17,ay-61,a+10+39*bend-22*release-28*carry,ay-18-17*bend-10*carry,ux-6,uy+3);
  palm(g,k,ux,uy,t>.092?.18:-.24,t>.092&&t<.47);
  {
-  const ex=b-26+pull*17+6*wait+4*gather,ey=by-45+pull*23+11*Math.sin(pull*Math.PI)+10*wait+8*gather;
+  const shoulder=mix(.8*lean-23,15,turn);
+  const ex=b-26+pull*17+6*wait+4*gather-7*(1-turn),ey=by-45+pull*23+11*Math.sin(pull*Math.PI)+10*wait+8*gather;
   const q=Math.atan2(ry-ey,rx-ex);
-  limb(g,next,b+15,by-67,ex,ey,rx-5*Math.cos(q),ry-5*Math.sin(q));
+  limb(g,next,b+shoulder,by-67,ex,ey,rx-5*Math.cos(q),ry-5*Math.sin(q));
   palm(g,next,rx,ry,q,t<-.025&&t> -1.1);
  }
 }
@@ -234,7 +267,7 @@ function waterBody(g,k,j,crew,watch=false){
   cut(g,c,'M16 137H78V158H101V300H0V158H16Z');
   const top=watch?48:0;
   cut(g,paint(k,'w',0),'M10 '+top+'H71L69 91L73 144H15L20 110L37 106L39 68L17 68Z');
-  if(watch)head(g,{...k,art:null,key:'crew'},46,51,-1,-.08);
+  if(watch)head(g,{...k,art:null,key:'crew'},46,50,-1,-.095);
   cut(g,c,'M67 56H101V145H76L69 89Z');
   // Cover the original, tucked-in bottle with the team bib.
   g.fillStyle='#28395b';g.fillRect(21,63,20,48);
@@ -245,7 +278,7 @@ function waterBody(g,k,j,crew,watch=false){
   const frame=frontCel(k,j,c);
   cut(g,frame,'M28 158H83V168H109V300H0V168H28Z');
   cut(g,paint(k,'f',0),'M32 132H80L84 157L59 166L30 158Z');
-  cut(g,paint(k,'f',4),'M34 46H76L77 75L76 112L80 138H28L35 111L36 73Z');
+  cut(g,paint(k,'f',4),'M50 46H64L66 50L78 55L81 69L77 75L76 112L80 138H28L35 111L36 73Z');
   cut(g,paint(k,'f',0),'M29 55L38 53L49 90L53 111H33L33 74Z');
  }
 }

@@ -128,12 +128,12 @@ function pose(v,F,n){
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
 })();
-</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=reach24"></script>
+</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=turn25"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
 const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
 let opt,prev,t=0,run=true,slow=false,view=2;
-const sample={shoe:6,cut:2,gear:3,tone:0};
+const sample={shoe:6,cut:0,gear:3,tone:0};
 const sets={},ready={},source=new Image();
 source.onload=()=>draw();source.src='race-sides.webp?v=ink24';
 function sheet(id){
