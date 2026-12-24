@@ -156,16 +156,97 @@ function head(g,k,x,y,dir,tilt=0){
  }
  g.restore();
 }
-// Socket, elbow and wrist are keyed independently in projection. No angle
-// solver: a passing wrist can never select the other elbow configuration.
+// Draw the arm as a single silhouette. Only external edges receive ink.
+// The gradients share a common elbow colour, even under foreshortening.
+function drawLimb(g,x,y,ex,ey,wx,wy,coat=false,far=false,outer=0){
+ const u=Math.atan2(ey-y,ex-x),v=Math.atan2(wy-ey,wx-ex);
+ const a=Math.hypot(ex-x,ey-y),b=Math.hypot(wx-ex,wy-ey);
+ const elbow=coat?8.4:5.45,shoulder=coat?10.2:8.45,cuff=coat?6.25:4.05;
+ const shadow=coat?'#17223c':'#bd8765',mid=coat?'#303f62':'#eac39b',lit=coat?'#45567a':'#f8d8b1';
+ const edge=coat?'#162440':'#875b44';
+ const arm=new Path2D(),fore=new Path2D();
+ // The deltoid flows into the triceps; the inner biceps tapers to the fold.
+ const p=shoulder,r=elbow;
+ arm.moveTo(0,-p);
+ arm.bezierCurveTo(a*.22,-p-.7,a*.27,-p+1.55,a*.44,-p+1.75);
+ arm.bezierCurveTo(a*.67,-p+1.7,a*.85,-r+.32,a,-r);
+ arm.arc(a,0,r,-Math.PI/2,Math.PI/2);
+ arm.bezierCurveTo(a*.86,r+.44,a*.7,p-1.3,a*.48,p-1.25);
+ arm.bezierCurveTo(a*.31,p-1.1,a*.22,p+.46,0,p);
+ arm.bezierCurveTo(-p*1.3,p*.89,-p*1.48,-p*.88,0,-p);arm.closePath();
+ fore.moveTo(0,-r);
+ fore.bezierCurveTo(.28*b,-r-2.04,.58*b,-cuff-.65,b,-cuff);
+ fore.lineTo(b,cuff);
+ fore.bezierCurveTo(.62*b,cuff+.24,.28*b,r+2.12,0,r);
+ fore.arc(0,0,r,Math.PI/2,Math.PI*1.5);fore.closePath();
+ const local=(X,Y,angle,fn)=>{g.save();g.translate(X,Y);g.rotate(angle);fn();g.restore()};
+ const top=fn=>local(x,y,u,fn),bottom=fn=>local(ex,ey,v,fn);
+ g.save();g.lineCap=g.lineJoin='round';
+ g.strokeStyle=edge;g.lineWidth=coat?1.2:1.05;
+ // Soften the cap where it enters the singlet, while keeping the
+ // sleeve opening defined on the torso side.
+ const pen=g.createRadialGradient(x,y,4,x,y,p+5);
+ pen.addColorStop(0,edge+'36');pen.addColorStop(.56,edge+'83');pen.addColorStop(1,edge);
+ g.strokeStyle=pen;
+ top(()=>g.stroke(arm));bottom(()=>g.stroke(fore));
+ g.fillStyle=mid;top(()=>g.fill(arm));bottom(()=>g.fill(fore));
+ function wash(path,angle,radius,len,upper){
+  g.save();g.clip(path);
+  // Light direction is fixed in screen space as the elbow changes angle.
+  const sun=.86*Math.cos(angle)-.51*Math.sin(angle),amt=Math.abs(sun);
+  const n=(sun<0?-1:1)*radius;
+  const grad=g.createLinearGradient(0,-n,0,n);
+  for(const [i,c] of [[0,mid],[.26,lit],[.47,lit],[.69,mid],[1,shadow]])grad.addColorStop(i,c);
+  g.globalAlpha=.48+.45*amt;g.fillStyle=grad;g.fill(path);g.globalAlpha=1;
+  if(upper){
+   const light=g.createRadialGradient(-2,-2,1,0,0,radius+4);
+   light.addColorStop(0,lit);light.addColorStop(1,lit+'00');
+   g.fillStyle=light;g.fill(path);
+  }
+  g.scale(1,sun<0?-1:1);
+  g.fillStyle=coat?'#101a343e':'#9d60412e';g.beginPath();
+  g.moveTo(-radius*.74,radius*.18);g.quadraticCurveTo(.10*len,radius*1.02,.64*len,radius*.41);
+  g.lineTo(len,radius*.60);g.lineTo(len,radius*1.2);g.lineTo(-radius,radius*1.2);g.fill();
+  if(coat){
+   g.beginPath();g.moveTo(.11*len,-4);g.quadraticCurveTo(.39*len,-5,.93*len,-3.75);
+   g.strokeStyle='#b1c3e4ad';g.lineWidth=1.05;g.stroke();
+  }
+  g.restore()
+ }
+ top(()=>wash(arm,u,p,a,true));bottom(()=>wash(fore,v,r+1,b,false));
+ // One short crease inside the flexion, no circular elbow or transverse seam.
+ g.save();const whole=new Path2D();
+ const matrix=(X,Y,angle)=>new DOMMatrix([Math.cos(angle),Math.sin(angle),-Math.sin(angle),Math.cos(angle),X,Y]);
+ whole.addPath(arm,matrix(x,y,u));whole.addPath(fore,matrix(ex,ey,v));g.clip(whole);
+ const glow=g.createRadialGradient(ex-1,ey-1,1,ex,ey,r*1.72);
+ glow.addColorStop(0,mid);glow.addColorStop(.55,mid+'e1');glow.addColorStop(1,mid+'00');
+ g.fillStyle=glow;g.fillRect(ex-2*r,ey-2*r,4*r,4*r);
+ const bend=Math.atan2(Math.sin(v-u),Math.cos(v-u));
+ const flex=clamp((Math.abs(bend)-.36)/1.14)*clamp(Math.min(a,b)/12);
+ if(flex>.001){
+  g.translate(ex,ey);g.rotate(v);g.scale(1,Math.sign(bend));
+  g.globalAlpha=.53*flex;g.strokeStyle=edge;g.lineWidth=coat?1.6:.66;
+  g.beginPath();g.moveTo(1.5,r*.42);g.quadraticCurveTo(3,r*.91,9,r+.4);g.stroke()
+ }
+ g.restore();
+ if(far){g.fillStyle=coat?'#141b3428':'#9d523519';g.fill(whole)}
+ if(Math.abs(outer)>.36&&!far){
+  g.save();g.translate(x,y);g.scale(Math.sign(outer),1);
+  const w=ramp(Math.abs(outer),.36,.92);
+  g.globalAlpha=w;
+  const cap=g.createLinearGradient(-8,-6,4,7);
+  cap.addColorStop(0,coat?'#2e3c5d':lit);
+  cap.addColorStop(1,coat?'#35436600':mid+'00');
+  g.fillStyle=cap;
+  g.beginPath();g.moveTo(-7,-8.75);g.quadraticCurveTo(-2,-8.7,1,-8.1);
+  g.quadraticCurveTo(6,-5,6,2);g.lineTo(-6,9);
+  g.quadraticCurveTo(-5,-2,-7,-8.75);g.fill();
+  g.restore()
+ }
+ g.restore()
+}
 function limb(g,k,x,y,ex,ey,wx,wy){
- const c=paint(k,'t',2);
- g.save();g.strokeStyle='#a58160';g.lineCap=g.lineJoin='round';
- g.lineWidth=11.9;g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);g.lineTo(wx,wy);g.stroke();
- g.strokeStyle='#edc9a1';g.lineWidth=10.7;g.stroke();g.restore();
- S.bone(g,c,'M141 77Q145 59 157 64Q168 68 159 86L153 118Q147 124 141 119Z',153,74,146,117,x,y,ex,ey);
- S.bone(g,c,'M142 114L154 111L180 106L191 102L193 111L157 123Q139 127 142 114Z',146,117,191,107,ex,ey,wx,wy);
- g.save();g.beginPath();g.arc(ex,ey,4.5,0,Math.PI*2);g.clip();g.drawImage(c,145,88,10,10,ex-6,ey-6,12,12);g.restore();
+ drawLimb(g,x,y,ex,ey,wx,wy)
 }
 function palm(g,k,x,y,rotation,open=false){
  if(open)S.pivot(g,paint(k,'t',10),'M60 115L79 115L88 123L86 142H60Z',80,125,x,y,rotation-2.35);
@@ -273,7 +354,9 @@ function pelvis(g,c,x,y,r){
 function counterSwing(g,k,x,y,f){
  const u=2.80-1.33*f,v=1.91-2.49*f;
  const ex=x+43*Math.cos(u),ey=y+43*Math.sin(u);
- S.arm(g,paint(k,'r',0),x,y,ex,ey,ex+34*Math.cos(v),ey+34*Math.sin(v));
+ const hx=ex+37*Math.cos(v),hy=ey+37*Math.sin(v);
+ drawLimb(g,x,y,ex,ey,hx,hy,false,true);
+ grip(g,hx+4.9*Math.cos(v),hy+4.9*Math.sin(v),v,false,0);
 }
 // Before the first push, use the diagonal runner with a continuous
 // jaw, neck, collar and trunk. The watch pose faces into the exchange.
@@ -283,7 +366,7 @@ function waiting(g,k,t,bx,by,load){
  const coil=ramp(t,-.73,-.40);
  const tilt=.018-.152*load+.18*coil;
  const body=spine(bx,by,tilt,0,-.93,.945);
- const arm=body.point(-12,-64);
+ const arm=body.point(-15,-68);
  const sx=arm[0],sy=arm[1];
  const recover=ramp(t,-.69,-.415);
  const elbow=[sx+13+15*open-10*recover,sy+38-5*open+3*recover];
@@ -293,7 +376,7 @@ function waiting(g,k,t,bx,by,load){
   g.translate(-96,-135);
   cut(g,paint(kit,'d',0),'M81 0H150V60L132 68L124 79L121 100L119 124L119 136L74 136L71 126L82 103L83 81L76 68L81 56L95 47Z');
  });
- reachArm(g,k,sx,sy,elbow[0],elbow[1],hand[0]-5*Math.cos(a),hand[1]-5*Math.sin(a));
+ limb(g,k,sx,sy,elbow[0],elbow[1],hand[0]-5*Math.cos(a),hand[1]-5*Math.sin(a));
  grip(g,hand[0],hand[1],a,false,0);
  return body.point(35,-63);
 }
@@ -333,37 +416,7 @@ function receive(g,k,t,s,x,y,turn,load,drive){
  const [nx,ny]=axis.point(0,-85);
  const dir=t<-.038?-1:t<.026?0:1;
  head(g,k,nx,ny,dir,dir*.085+.055*turn);
- return axis.point(-29+27*turn,-66);
-}
-// Clean silhouette for the insert. Keep the original upper arm and hand.
-// One curved forearm connects the two without a joint drawn over the ink.
-function reachArm(g,k,x,y,ex,ey,wx,wy){
- const c=paint(k,'t',2);
- const d=Math.hypot(wx-ex,wy-ey),a=Math.atan2(wy-ey,wx-ex);
- g.save();g.translate(x,y);g.rotate(Math.atan2(ey-y,ex-x));
- const l=Math.hypot(ex-x,ey-y);
- g.beginPath();g.moveTo(l-3,-5.6);g.lineTo(l+1,-5.5);g.arc(l,0,5.6,-1.57,1.57);g.lineTo(l-8,5.6);
- g.fillStyle='#e2bc96';g.fill();g.restore();
- S.bone(g,c,'M141 77Q145 59 157 64Q168 68 159 86L153 116Q147 122 141 119Z',153,74,146,117,x,y,ex,ey);
- forearmInk(g,ex,ey,wx,wy);
-}
-function forearmInk(g,ex,ey,wx,wy){
- const d=Math.hypot(wx-ex,wy-ey),a=Math.atan2(wy-ey,wx-ex);
- g.save();g.translate(ex,ey);g.rotate(a);
- const sign=wx<ex?-1:1;
- g.scale(1,sign);
- g.beginPath();g.moveTo(-2,-5);
- g.bezierCurveTo(.19*d,-8,.48*d,-5.6,d,-4.25);
- g.lineTo(d+1,4.3);
- g.bezierCurveTo(.56*d,4.7,.29*d,8.4,-1,6.3);
- g.quadraticCurveTo(-6.4,5,-5.4,-.3);g.quadraticCurveTo(-5.6,-4,-2,-5);
- const col=g.createLinearGradient(0,-6,0,7);
- for(const [m,v] of [[0,'#d6ab83'],[.21,'#efd0a9'],[.51,'#f5d4ae'],[.69,'#edc99e'],[1,'#bb8c69']])col.addColorStop(m,v);
- g.fillStyle=col;g.fill();g.lineWidth=.72;g.strokeStyle='rgba(87,55,40,.59)';
- g.beginPath();g.moveTo(3,-6.05);g.bezierCurveTo(.34*d,-7.25,.46*d,-5.6,d,-4.25);g.stroke();
- g.beginPath();g.moveTo(d,4.3);g.bezierCurveTo(.56*d,4.7,.29*d,8.4,-1,6.3);g.quadraticCurveTo(-4.4,5.9,-5.2,3);g.stroke();
- g.fillStyle='rgba(173,108,74,.24)';g.beginPath();g.moveTo(-4,1);g.quadraticCurveTo(1,7,d*.54,3.6);g.quadraticCurveTo(0,10,-4,1);g.fill();
- g.restore()
+ return axis.point(-25+24*turn,-68);
 }
 // In the cut-in the normal sprite hand is only 15 texels wide. Follow its
 // silhouette with finer ink at the same wrist, including the closing thumb.
@@ -435,7 +488,7 @@ function renderRelay(g,k,t,s,next,width){
   counterSwing(g,k,145,74,(1-carry)*.86*(1-reach)+.045+.85*letgo);
   cut(g,paint(k,'t',6),'M56 0H196V60L162 63L150 83L158 96L153 135L115 135L124 117L131 90L138 72L145 62L135 56Z');
  });
- const [gx,gy]=give.point(17,-61);
+ const [gx,gy]=give.point(17,-66);
  const u=mix(2.13-.82*carry,.61,offer)+(.46+.30*wa)*letgo;
  const v=mix(.23-.85*carry,-.12,offer)+.81*letgo;
  const elbowX=gx+44*Math.cos(u),elbowY=gy+44*Math.sin(u);
@@ -459,8 +512,8 @@ function renderRelay(g,k,t,s,next,width){
  const ex=mix(xe,(sx+rx)*.5+9*wait-29*pull,ready);
  const ey=mix(ye,(sy+ry)*.5+3+18*load+27*pull+8*wait,ready);
  const q=Math.atan2(ry-ey,rx-ex);
- reachArm(g,k,gx,gy,elbowX,elbowY,ux-6*Math.cos(v),uy-6*Math.sin(v));
- if(t<.026)reachArm(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
+ limb(g,k,gx,gy,elbowX,elbowY,ux-6*Math.cos(v),uy-6*Math.sin(v));
+ if(t<.026)limb(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
  cloth(g,k,px,py,t,wa);
  // The two fists hold separate points on the folded cloth.
  const pinch=ramp(t,-.074,-.048)*(1-ramp(t,.039,.088));
@@ -475,7 +528,7 @@ function renderRelay(g,k,t,s,next,width){
   g.restore()
  }
  grip(g,ux,uy,v,false,ramp(t,.018,.09)*(1-ramp(t,.27,.37)));
- if(t>=.026)reachArm(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
+ if(t>=.026)limb(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
  grip(g,rx,ry,q,true,(.36+.64*ramp(t,-1.32,-.60))*(1-ramp(t,-.067,.012)))
 }
 // The front camera looks along the road. Preserve the hand-painted skyline,
@@ -536,11 +589,7 @@ function waterBody(g,k,j,crew,watch,axis,hip){
  }
 }
 function jacket(g,k,x,y,ex,ey,hx,hy){
- const src=paint(k,'w',0);
- g.save();g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);g.lineTo(hx,hy);
- g.lineJoin=g.lineCap='round';g.strokeStyle='#253453';g.lineWidth=16;g.stroke();g.restore();
- S.bone(g,src,'M68 57Q74 53 81 63L93 82L81 92L71 77Z',74,65,86,86,x,y,ex,ey);
- S.bone(g,src,'M76 85Q89 72 92 83L92 117L82 119Z',85,85,87,116,ex,ey,hx,hy);
+ drawLimb(g,x,y,ex,ey,hx,hy,true)
 }
 function renderWater(g,k,t,s,width,coast){
  road(g,width,coast,s);
@@ -725,10 +774,10 @@ const offset=(p,x,y,z)=>[p[0]+x,p[1]+y,p[2]+z];
 // at the waist, shoulder centre, and the unbroken head-to-jersey contour.
 const inkViews=[
  ['f','aF',56,0,'M22 0H86V45L65 47L68 51L81 55L78 76L77 114L81 137H32L36 104L32 57L46 50L47 44L22 39Z'],
- ['d','n45f',96,8,'M80 0H148V58L130 61L121 60L129 71L123 90L120 107L120 137H74L83 104L82 84L80 68L90 57L100 53L94 45L81 40Z'],
- ['r','aS',114,15,'M102 0H177V51L144 50L140 60L149 78L147 95L137 111L135 137H100L109 91L112 73L121 58L124 48L107 38Z'],
+ ['d','n45f',96,8,'M80 0H148V54L121 58L119 64L127 74L122 90L120 107L120 137H77L83 104L88 82L90 66L94 57L101 53L94 45L81 40Z'],
+ ['r','aS',114,15,'M102 0H177V51L144 50L140 60L149 78L147 95L137 111L135 137H100L109 91L118 76L127 58L126 48L107 38Z'],
  ['n','n45b',96,20,'M87 0H157V59L137 61L133 67L129 90L114 120L112 138H78L90 106L94 83L97 68L109 61L117 55L113 42L90 40Z'],
- ['b','aB',51,0,'M24 0H79V43L61 46L74 53L76 68L72 101L78 138H24L31 106L27 55L42 48L39 43L24 42Z']
+ ['b','aB',51,0,'M24 0H79V43L61 46L70 53Q66 76 73 82L72 101L78 138H24L31 106L29 82Q35 72 32 54L42 48L39 43L24 42Z']
 ];
 const staffViews=[
  ['w','wF',47,0,'M17 0H77V45L62 49L80 59L74 86L79 141H18L24 90L16 59L38 48L21 44Z'],
@@ -768,6 +817,16 @@ function torso(k,view,crew,worn){
   for(let j=0;j<3;j++)pixels[i+j]=cloth[j]*light;
  }
  g.putImageData(d,0,0);
+ // Continue the far strap up to the neckline of the three-quarter cel.
+ if(!crew&&tag==='d'){
+  g.save();const tape=g.createLinearGradient(116,61,127,82);
+  const fabric=f=>'rgb('+k.shirt.map(v=>Math.min(255,Math.round(v*f))).join(',')+')';
+  tape.addColorStop(0,fabric(1.03));tape.addColorStop(1,fabric(1.14));
+  g.fillStyle=tape;
+  g.fill(new Path2D('M119 61Q122 62 125 64Q124 73 126 81L120 91L108 87L106 79Q119 85 119 61Z'));
+  g.strokeStyle='#5132475c';g.lineWidth=.84;
+  g.stroke(new Path2D('M119 61Q119 85 106 79 M125 64Q124 70 126 81'));g.restore()
+ }
  if(crew&&tag!=='u'){
   g.fillStyle='#f4f1e4';g.fillRect(waist-21,71,42,30);
   g.fillStyle='#162746';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('給水',waist,92,39);
@@ -848,6 +907,16 @@ function inkTorso(g,kit,crew,worn,angle,neck,crown){
  stamp(main,false);
  b.save();b.globalCompositeOperation='source-atop';b.globalAlpha=crew?0:Math.min(f,1-f)*.5;
  stamp(main===lo?lo+1:lo,false);b.restore();
+ if(crew&&bank[main][0]!=='u'){
+  const n=neck;
+  b.save();b.translate(n,54);
+  b.fillStyle='#2a3957';b.beginPath();
+  b.moveTo(-22,12);b.quadraticCurveTo(-21,3,-13,0);b.lineTo(-12,-3);
+  b.lineTo(12,-3);b.lineTo(13,0);b.quadraticCurveTo(21,3,22,12);
+  b.lineTo(13,15);b.lineTo(-13,15);b.fill();
+  b.strokeStyle='#536282';b.lineWidth=.83;b.beginPath();b.moveTo(-12,1);
+  b.quadraticCurveTo(0,9,12,1);b.stroke();b.restore();
+ }
  stamp(main,true);
  b.restore();g.drawImage(board,-64,-145,128,160)
 }
@@ -1034,7 +1103,7 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
   const pitch=12+3*wave+when*(second?1:5)+load*3+(second?6*lift*(1-drop):0);
   const yaw=rotation+.07*wave+(second&&!water?.205*when:0);
   const along=Math.cos(yaw),cross=Math.sin(yaw);
-  const chest=offset(p,pitch*along,-66,pitch*cross);
+  const chest=offset(p,(pitch+1)*along,-72,(pitch+1)*cross);
   const neck=project(offset(p,pitch*1.2*along,-84,pitch*1.2*cross));
   const crown=project(offset(p,(pitch+10)*along,-112,(pitch+10)*cross));
   const src=paint(kit,crew?'u':'r',0);
@@ -1063,7 +1132,7 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
   layer(d,()=>at(g,px,py,()=>inkTorso(g,kit,crew,wearing,a-rotation-(second&&!water?.17*when:-.12*when),(neck[0]-px)/f,(crown[0]-px)/f),f));
   for(const side of [-1,1]){
    const holds=side===sign;
-   const shoulder=offset(chest,-20*side*cross,1.4*side*wave,20*side*along);
+   const shoulder=offset(chest,-23*side*cross,1.4*side*wave,23*side*along);
    const swing=-wave*side;
    let target=offset(p,37+24*swing,-39-19*swing,side*(28-6*swing));
    if(second&&!water&&side===-1){
@@ -1078,28 +1147,31 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
    const mid=ik(shoulder,target,pole,43,44);
    const l=project(shoulder),m=project(mid),h=project(target);
    const angle=Math.atan2(h[1]-m[1],h[0]-m[0]);
-   const order=(m[2]+h[2])*.5;
-   layer(l[2]*.7+m[2]*.3,()=>at(g,l[0],l[1],()=>{
-    const ex=(m[0]-l[0])/f,ey=(m[1]-l[1])/f;
-    jointFill(g,0,0,crew?10:8.7,crew);
-    jointFill(g,ex,ey,crew?8:5.6,crew);
-    if(crew){
-     g.strokeStyle='#293757';g.lineCap='round';g.lineWidth=18;
-     g.beginPath();g.moveTo(0,0);g.lineTo(ex,ey);g.stroke();
-     S.bone(g,paint(kit,'w',0),'M68 57Q74 53 81 63L93 82L81 92L71 77Z',74,65,86,86,0,0,ex,ey)
-    }else S.bone(g,paint(kit,'t',2),'M141 77Q145 59 157 64Q168 68 159 86L153 116Q147 122 141 119Z',153,74,146,117,0,0,ex,ey);
+   const sideDot=side*Math.sin(a-yaw);
+   const clavicle=project(offset(chest,0,-4,0));
+   // Connect the acromion to the base of the neck under the singlet.
+   // A rear shoulder cannot leave a hole as the rib cage rotates.
+   layer(Math.min(d,l[2])-1,()=>at(g,l[0],l[1],()=>{
+    const dx=(clavicle[0]-l[0])/f,dy=(clavicle[1]-l[1])/f;
+    if(Math.abs(dx)<4)return;
+    g.scale(Math.sign(dx),1);
+    const w=Math.abs(dx);
+    const tone=g.createLinearGradient(0,-9,0,9);
+    tone.addColorStop(0,crew?'#39496a':'#f3d2aa');
+    tone.addColorStop(1,crew?'#28344f':'#c48f6e');
+    g.fillStyle=tone;g.beginPath();g.moveTo(-1,-8.12);
+    g.quadraticCurveTo(w*.58,-9,w,dy-7);
+    g.lineTo(w,dy+17);g.lineTo(.27*w,9);g.lineTo(-1,4);g.fill()
    },f));
-   layer(order,()=>at(g,m[0],m[1],()=>{
-    const dist=Math.max(.01,Math.hypot(h[0]-m[0],h[1]-m[1])/m[3]-4);
-    const wx=dist*Math.cos(angle),wy=dist*Math.sin(angle);
-    if(crew){
-     g.strokeStyle='#293757';g.lineCap='round';g.lineWidth=16;
-     g.beginPath();g.moveTo(0,0);g.lineTo(wx,wy);g.stroke();
-     S.bone(g,paint(kit,'w',0),'M76 85Q89 72 92 83L92 117L82 119Z',85,85,87,116,0,0,wx,wy);
-    }else forearmInk(g,0,0,wx,wy);
-   },m[3]));
+   const weight=l[2]*.54+m[2]*.29+h[2]*.17;
+   const order=sideDot<-.32?Math.min(d-.5,weight):weight;
+   const wrist=Math.min(4.5*h[3],Math.hypot(h[0]-m[0],h[1]-m[1])*.46);
+   layer(order,()=>at(g,l[0],l[1],()=>{
+    drawLimb(g,0,0,(m[0]-l[0])/f,(m[1]-l[1])/f,
+      (h[0]-l[0]-wrist*Math.cos(angle))/f,(h[1]-l[1]-wrist*Math.sin(angle))/f,crew,order<d,-side*Math.cos(a-yaw))
+   },f));
    const opened=holds?(second?(water?release*(1-leave):(.31+.69*ramp(t,-1.22,-.29))*(1-active)):water?ramp(t,-.7,-.26)*(1-active):release*(1-ramp(t,.62,1.21))):0;
-   layer(h[2]+4,()=>at(g,h[0],h[1],()=>grip(g,0,0,angle,side*sn>0,opened),h[3]));
+   layer(Math.max(h[2]+4,order+.1),()=>at(g,h[0],h[1],()=>grip(g,0,0,angle,side*sn>0,opened),h[3]));
   }
  }
  person(A,k,false,false);person(B,water?k:next,true,water);
