@@ -34,6 +34,10 @@ input{accent-color:#fad88d;width:100%;height:30px;margin:0}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:10px}#tabs button{padding:1px;font-size:clamp(12px,3.4vw,14px)}#uniform{padding:0 8px}#side,#plus,#minus,#orbit{padding:0 4px}@media(max-height:500px) and (orientation:landscape){#tabs{grid-column:2;grid-row:2;margin:0}canvas{grid-row:1/5}section{grid-row:3}#hint{grid-row:4}#tabs button{min-height:26px}#uniform{padding:0 3px}h1{font-size:16px}}
 #match{width:100%;margin-top:8px;min-height:38px;font-size:13px}#hint{margin-top:6px}
 @media(max-height:500px) and (orientation:landscape){#hint{display:none}#match{grid-column:2;grid-row:4;margin:0;min-height:32px}}
+#audit{margin-top:10px;min-width:0;grid-column:1/-1;background:#12243c;border-radius:12px}
+summary{cursor:pointer;padding:13px 14px;font-size:14px;color:#fad88d}
+#audit nav{margin:2px 8px 10px}#audit button{font-size:13px;padding:0 3px}
+#audit div{overflow-x:auto;border-radius:0 0 12px 12px}#proof{display:block;width:100%}#proof.wide{min-width:835px}
 </style>
 <main>
 <header><h1>栄冠への襷</h1><nav aria-label="背景"><button aria-label="ユニフォームの色を切り替え" id="uniform">ブルー</button><button id="street">沿道</button><button id="paper">白背景</button></nav></header>
@@ -47,12 +51,13 @@ input{accent-color:#fad88d;width:100%;height:30px;margin:0}
 <div class="row"><button id="prev" aria-label="前のコマ">‹</button><button id="run">▶ 再生</button><button id="hit">受け渡し</button><button id="speed">1×</button><button id="next" aria-label="次のコマ">›</button></div>
 </section></article>
 <button id="match" aria-pressed="false">選手Aを並べて確認</button><div id="hint">左右にスワイプして視点を変更。給水と襷渡しは、受け渡しの瞬間で止めて16方向から確認できます。</div>
+<details id="audit"><summary>顔の一覧と切り替えの確認</summary><nav><button data-test="">同じ縮尺</button><button data-test="water">走行→給水</button><button data-test="goal">走行→ゴール</button><button id="hold" hidden>一時停止</button></nav><div><img id="proof" alt="選手Aの同じ縮尺の比較。横にスクロールできます"></div></details>
 </main>
-<script src="line.js?v=A1"></script>
+<script src="line.js?v=A2"></script>
 <script>
 const E=EkidenCels,$=id=>document.getElementById(id),cv=$('screen'),g=cv.getContext('2d');
 const names={start:'スタート',group:'集団走行',run:'走行',water:'給水',relay:'襷渡し',kick:'スパート',goal:'ゴール',rest:'ゴール後'};
-const teams=[E.blue,{top:'#f278b6',shorts:'#a03f6a',tas:'#b52e3a',line:'#fdf4ef'}];
+const teams=[E.blue,{top:'#fe8dd7',shorts:'#b7487a',tas:'#b22d3a',line:'#fdf4ef'}];
 const marks={start:'号砲',group:'正面',run:'正面',water:'受け渡し',relay:'受け渡し',kick:'正面',goal:'ゴール',rest:'休息'};
 let comparing=false;
 let kind='run',frame=0,dir=0,white=false,pink=1,playing=false,rotating=false,loaded=false,speed=1,last=0;
@@ -133,11 +138,80 @@ $('side').onclick=()=>look(4);$('hit').onclick=()=>{if(['group','run','kick'].in
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;show()};
 $('prev').onclick=()=>seek(frame-1);$('next').onclick=()=>seek(frame+1);
 $('orbit').onclick=()=>{if(comparing)compareMode(false);playing=false;if(E.pair(kind))frame=E.moments[kind];rotating=!rotating;last=performance.now();show()};
-$('paper').onclick=()=>{if(comparing)compareMode(false);white=true;show()};$('street').onclick=()=>{if(comparing)compareMode(false);white=false;show()};$('uniform').onclick=()=>{pink=1-pink;show()};
+$('paper').onclick=()=>{if(comparing)compareMode(false);white=true;show()};$('street').onclick=()=>{if(comparing)compareMode(false);white=false;show()};$('uniform').onclick=()=>{pink=1-pink;show();updateQC()};
 let drag;
 cv.onpointerdown=e=>{if(!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,d:dir};cv.setPointerCapture(e.pointerId);look(dir)};
 cv.onpointermove=e=>{if(e.pointerId===drag?.id)look(drag.d+turn()*Math.round((e.clientX-drag.x)*14/(turn()*cv.clientWidth)))};
 cv.onlostpointercapture=cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+// All cards use the same full-standing pixel height. Position by the head
+// centre in x only. The crown height comes from the original foot anchor.
+function plate(k,i,team=pink){
+ return E.exposure(k,i,0,teams[team],{skin:2,tone:0,shoe:4}).render()
+}
+function qcText(g,s,x,y,size=24,clr='#142a42',align='center'){
+ g.font='bold '+size+'px "Hiragino Sans","Noto Sans CJK JP",sans-serif';g.fillStyle=clr;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y)
+}
+function card(g,t,x,y,H,mid=t.anchor){
+ const z=H/t.unit;
+ g.drawImage(t.c,x-z*mid,y-z*t.floor,z*t.c.width,z*t.c.height)
+}
+function within(g,x,y,w,h,fn){
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();fn();g.restore()
+}
+const sampleFaces=[['走行','run',0,67],['スタート','start',0,50],['集団走行','group',2,66],['給水','water',0,48],['飲水','water',12,56],['渡す側','relay',8,113],['受ける側','relay',8,423],['スパート','kick',8,67],['ゴール','goal',3,97],['ゴール後','rest',1,46]];
+function lineUp(team=1){
+ const c=document.createElement('canvas');c.width=1780;c.height=1000;
+ const q=c.getContext('2d');q.imageSmoothingQuality='high';q.fillStyle='#f6f5f1';q.fillRect(0,0,1780,1000);
+ q.fillStyle='#10243c';q.fillRect(0,0,1780,87);
+ qcText(q,'栄冠への襷',38,44,33,'#f9d78e','left');qcText(q,'選手A　｜　正面の走りを基準にした比較',256,44,29,'#fff','left');qcText(q,'顔・全身ともに各段で同じ縮尺',1738,44,23,'#dbe6f1','right');
+ sampleFaces.forEach(([label,k,i,mid],j)=>{
+  const x=30+j*172,t=plate(k,i,team);
+  q.fillStyle=j?'#e3e9eb':'#f3deac';q.fillRect(x,112,163,199);
+  within(q,x,112,163,199,()=>card(q,t,x+81,124+891,891,mid));qcText(q,label,x+81,341,24)
+ });
+ q.fillStyle='#d8dfe3';q.fillRect(30,375,1720,2);
+ const h=449,base=877;
+ for(let y of [base-h,base]){q.fillStyle='#c6d2d9';q.fillRect(30,y,1720,1.5)}
+ for(let [k,i,x,label,mid] of [['start',0,126,'スタート',50],['run',0,340,'走行',67],['water',0,544,'給水',48],['water',12,758,'飲水',56],['relay',8,1064,'襷渡し'],['goal',3,1455,'ゴール',97],['rest',5,1676,'ゴール後']]){
+  const t=plate(k,i,team);within(q,x-(k==='water'?94:235),383,k==='water'?198:470,517,()=>card(q,t,x,base,h,mid));
+  qcText(q,label,x,914,23)
+ }
+ q.fillStyle='#10243c';q.fillRect(0,950,1780,50);
+ const u=teams[team];
+ [[u.top,'シャツ'],[u.shorts,'パンツ'],[u.tas,'襷'],['#e5c29c','肌']].forEach(([hex,s],n)=>{
+  let x=42+310*n;q.fillStyle=hex;q.fillRect(x,965,21,21);qcText(q,s+'   '+hex,x+34,976,21,'#fff','left')
+ });qcText(q,'正面走行　16コマ',1738,976,21,'#f9d78e','right');
+ return c
+}
+function cuts(k,step,team=1){
+ const c=document.createElement('canvas');c.width=1080;c.height=672;
+ const q=c.getContext('2d'),b=step%2,n=(step>>1)%2;
+ const a=k==='water'?[['run',14+n,67],['water',n,48]]:[['run',1+n,67-n],['goal',3+n,97]];
+ const [kind,i,mid]=a[b],t=plate(kind,i,team);
+ q.fillStyle='#10243c';q.fillRect(0,0,1080,672);q.fillStyle='#f6f5f1';q.fillRect(0,64,1080,608);
+ qcText(q,'走行 → '+names[k],27,32,25,'#f9d78e','left');qcText(q,'前後の2コマを交互に比較',1056,32,24,'#fff','right');
+ q.fillStyle='#e1e9ed';q.fillRect(520,64,560,608);
+ q.fillStyle='#c2cfd4';for(let y of [110,595])q.fillRect(24,y,472,2);
+ within(q,0,65,520,548,()=>card(q,t,260,595,485,mid));
+ within(q,520,65,560,607,()=>card(q,t,800,110+2370,2370,mid));
+ qcText(q,names[kind]+'　'+(i+1)+' / '+E.sequences[kind],260,634,29);
+ return c
+}
+const report=$('audit'),proof=$('proof');
+let timerQC=null,review=null,stepQC=0;
+function updateQC(){
+ if(!loaded||!report.open)return;
+ const c=review?cuts(review,stepQC,pink):lineUp(pink);
+ proof.src=c.toDataURL('image/png');proof.classList.toggle('wide',!review);
+ for(let btn of report.querySelectorAll('button[data-test]'))btn.setAttribute('aria-pressed',review===(btn.dataset.test||null));
+ $('hold').hidden=!review;$('hold').textContent=timerQC?'一時停止':'再開'
+}
+function stopQC(){clearInterval(timerQC);timerQC=null}
+function toggleQC(){if(timerQC)stopQC();else timerQC=setInterval(()=>{stepQC=(stepQC+1)%4;updateQC()},530);updateQC()}
+report.ontoggle=()=>{stopQC();review=null;if(report.open){playing=rotating=false;show();updateQC()}};
+for(let btn of report.querySelectorAll('button[data-test]'))btn.onclick=()=>{stopQC();review=btn.dataset.test||null;stepQC=0;proof.parentNode.scrollLeft=0;if(review)toggleQC();else updateQC()};
+$('hold').onclick=toggleQC;
+
 function tick(t){
  if(playing&&t-last>=1000/(fps[kind]*speed)){
   last+=1000/(fps[kind]*speed);if(t-last>120)last=t;frame++;
@@ -148,5 +222,5 @@ function tick(t){
  requestAnimationFrame(tick)
 }
 window.addEventListener('resize',show);
-E.ready.then(ok=>{if(!ok){$('tag').textContent='読み込みエラー';return}loaded=true;choose('run');requestAnimationFrame(tick)});
+E.ready.then(ok=>{if(!ok){$('tag').textContent='読み込みエラー';return}loaded=true;choose('run');updateQC();requestAnimationFrame(tick)});
 </script></html>

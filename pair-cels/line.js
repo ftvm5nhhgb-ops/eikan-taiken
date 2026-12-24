@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const base=document.currentScript?.src||document.baseURI;
-const boxes={"race": [[106, 18, 92, 264], [367, 41, 107, 242], null, null, [108, 304, 86, 262], [346, 324, 138, 240], null, null, [70, 584, 134, 258], [299, 600, 194, 243], null, null, [76, 870, 117, 246], [316, 879, 182, 232], null, null, [108, 1141, 85, 254], [348, 1147, 120, 250], null, null], "end": [[77, 10, 197, 273], [342, 18, 159, 265], [634, 26, 107, 258], [898, 75, 104, 209], [90, 296, 168, 265], [346, 301, 156, 261], [637, 308, 97, 254], [892, 357, 110, 205], [89, 573, 136, 258], [354, 581, 133, 257], [640, 587, 94, 252], [890, 637, 127, 202], [90, 846, 151, 262], [355, 858, 126, 255], [632, 871, 94, 243], [890, 914, 115, 200], [81, 1122, 184, 271], [344, 1137, 160, 256], [631, 1150, 103, 243], [893, 1189, 104, 204]], "ref": [[38, 26, 451, 295], [597, 26, 435, 294], [1212, 6, 394, 314], [41, 342, 432, 289], [640, 344, 399, 287], [1202, 349, 366, 283], [29, 666, 401, 272], [627, 668, 399, 268], [1160, 672, 432, 267]], "post": [[48, 19, 417, 280], [624, 19, 411, 283], [1200, 19, 392, 284], [92, 325, 382, 290], [644, 327, 369, 289], [1212, 334, 366, 285], [113, 647, 329, 285], [641, 650, 392, 282], [1178, 650, 426, 283]], "a": [null, null, null, [77, 336, 357, 279], null, [1205, 336, 339, 280], [127, 652, 285, 280], [766, 651, 110, 282], null], "b": [[119, 14, 297, 287], [662, 17, 310, 293], [1229, 17, 309, 294], [103, 330, 354, 294], [614, 331, 447, 289], [1195, 330, 387, 290], [99, 645, 332, 289], [725, 645, 159, 286], null], "front": [[113, 149, 453, 511], [795, 156, 500, 505], [1472, 156, 607, 505]], "water": [[154, 10, 263, 297], [697, 10, 282, 298], [1214, 11, 326, 297], [105, 324, 331, 297], [661, 323, 329, 299], [1218, 323, 327, 299], null, null, null], "wa": [null, [691, 9, 285, 300], null, null, [653, 321, 335, 300], [1210, 321, 331, 301], [114, 635, 320, 298], [675, 635, 312, 297], null], "wb": [[145, 9, 274, 296], [682, 13, 290, 289], [1249, 13, 268, 290], [154, 327, 278, 297], [660, 326, 352, 299], [1235, 326, 268, 299], [151, 643, 262, 291], [695, 644, 250, 288], null], "sip": [[140, 11, 276, 296], [697, 11, 276, 296], [1220, 11, 275, 296], [139, 324, 277, 297], [689, 324, 284, 297], [1214, 324, 282, 297], [134, 639, 282, 295], [683, 639, 291, 295], [1206, 639, 292, 296]], "near": [[151, 9, 262, 299], [693, 9, 279, 299], null, [102, 322, 335, 300], null, null, null, [670, 636, 286, 298], null]},images={},sheets=[],cache=new Map();
+const boxes={"race":[[106,18,92,264],[367,41,107,242],null,null,[108,304,86,262],[346,324,138,240],null,null,[70,584,134,258],[299,600,194,243],null,null,[76,870,117,246],[316,879,182,232],null,null,[108,1141,85,254],[348,1147,120,250],null,null],"end":[[77,10,197,273],[342,18,159,265],[634,26,107,258],[898,75,104,209],[90,296,168,265],[346,301,156,261],[637,308,97,254],[892,357,110,205],[89,573,136,258],[354,581,133,257],[640,587,94,252],[890,637,127,202],[90,846,151,262],[355,858,126,255],[632,871,94,243],[890,914,115,200],[81,1122,184,271],[344,1137,160,256],[631,1150,103,243],[893,1189,104,204]],"ref":[[38,26,451,295],[597,26,435,294],[1212,6,394,314],[41,342,432,289],[640,344,399,287],[1202,349,366,283],[29,666,401,272],[627,668,399,268],[1160,672,432,267]],"post":[[48,19,417,280],[624,19,411,283],[1200,19,392,284],[92,325,382,290],[644,327,369,289],[1212,334,366,285],[113,647,329,285],[641,650,392,282],[1178,650,426,283]],"a":[null,null,null,[77,336,357,279],null,[1205,336,339,280],[127,652,285,280],[766,651,110,282],null],"b":[[119,14,297,287],[662,17,310,293],[1229,17,309,294],[103,330,354,294],[614,331,447,289],[1195,330,387,290],[99,645,332,289],[725,645,159,286],null],"front":[[113,149,453,511],[795,156,500,505],[1472,156,607,505]],"water":[[154,10,263,297],[697,10,282,298],[1214,11,326,297],[105,324,331,297],[661,323,329,299],[1218,323,327,299],null,null,null],"wa":[null,[691,9,285,300],null,null,[653,321,335,300],[1210,321,331,301],[114,635,320,298],[675,635,312,297],null],"wb":[[145,9,274,296],[682,13,290,289],[1249,13,268,290],[154,327,278,297],[660,326,352,299],[1235,326,268,299],[151,643,262,291],[695,644,250,288],null],"sip":[[140,11,276,296],[697,11,276,296],[1220,11,275,296],[139,324,277,297],[689,324,284,297],[1214,324,282,297],[134,639,282,295],[683,639,291,295],[1206,639,292,296]],"near":[[151,9,262,299],[693,9,279,299],null,[102,322,335,300],null,null,null,[670,636,286,298],null],"launch":[[2,0,96,302],[154,0,99,278]]},images={},sheets=[],cache=new Map();
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const wrap=a=>(a%360+360)%360,direction=a=>Math.round(wrap(a)/22.5)%16;
 const rgba=c=>/^#[\da-f]{6}$/i.test(c||'')?c.slice(1).match(/../g).map(q=>parseInt(q,16)):null;
@@ -11,21 +11,210 @@ const liveKits=new WeakMap();
 const blue={top:'#386abb',shorts:'#414867',tas:'#8ad2ed',line:'#fffefa'};
 // Type A skin reference measured from the normal running drawing.
 // Per-sheet diffuse colour. One shared palette keeps ink and shadows intact.
-const baseTan={race:[239,202,164],water:[237,198,154],end:[239,204,154],ref:[240,201,162],front:[240,199,156],a:[241,204,166],b:[241,200,155],post:[244,205,163],wa:[243,204,162],wb:[243,204,162],near:[246,202,162],sip:[240,203,163]};
-const sun=[228,197,160];
+const baseTan={launch:[232,192,152],race:[239,202,164],water:[237,198,154],end:[239,204,154],ref:[240,201,162],front:[240,199,156],a:[241,204,166],b:[241,200,155],post:[244,205,163],wa:[243,204,162],wb:[243,204,162],near:[246,202,162],sip:[240,203,163]};
+const sun=[229,194,156];
 const typeA={skin:2,tone:0,shoe:4,cut:0,gear:0,cm:172};
 const liveLook=new WeakMap();
+const pinkA={top:'#fe8dd7',shorts:'#b7487a',tas:'#b22d3a',pat:'solid'};
+const matchA=t=>/^#(f278b6|ef7bb3|fe8dd7|e46aa0)$/i.test(t?.top||'');
 function raceLook(v,it){
  const custom=it?.name&&it?.team?.own&&window.__bpwState?.()?.ui?.tasukiLook?.['#'+String(it.name).replace(/[　\s]/g,'')];
  // Do not apply a random haircut at a cut. Keep the selected colours and saved preferences.
- return {...typeA,...v,cut:custom?.cut??0,gear:custom?.gear??(v?.manualGear?v.gear:0)}
+ return {...typeA,...v,shoe:custom?.shoe??4,tone:custom?.tone??0,cut:custom?.cut??0,gear:custom?.gear??(v?.manualGear?v.gear:0)}
 }
 let loaded=false;
 const ready=Promise.all(['run','race','end','race-sides','relay-road',...Object.keys(boxes).slice(2)].map(async key=>{
  const im=images[key]=new Image;
- im.src=window.LineArt?.[key]||new URL((key in boxes||key==='run'?'line-':'')+key+'.webp?athlete=A1',base).href;
+ im.src=window.LineArt?.[key]||new URL((key in boxes||key==='run'?'line-':'')+key+'.webp?athlete=A2',base).href;
  await im.decode()
 })).then(()=>{sheets[16]=images.run;loaded=true;window.dispatchEvent(new Event('celready'));return true},err=>{console.error(err);return false});
+// Colours are material swatches. Keep soft creases, seams and ink on either side of diffuse.
+const sat=x=>Math.min(1,Math.max(0,x));
+function light(v,lo,hi,gain=1){
+ return v<lo?Math.max(.27,1+(v-lo)*gain/lo):v>hi?Math.min(1.23,1+(v-hi)*gain/hi):1
+}
+function paintRGB(p,i,c,l,m=1){
+ for(let u=0;u<3;u++)p[i+u]+=(l*c[u]-p[i+u])*m
+}
+function plainShoe(p,i,l,kit,edge){
+ const basic=kit.art?.shoe===4||kit.art?.shoe==null;
+ const v=basic?clamp(247+(l-214)*.17-Math.max(0,161-l)*.52-49*edge,108,255):l;
+ paintRGB(p,i,basic?[255,255,255]:kit.shoe,v/(basic?255:221))
+}
+function flesh(p,i,l,base,tint){
+ const v=light(l,base-7,base+6,.97);
+ for(let u=0;u<3;u++)p[i+u]=sun[u]*v*tint[u]
+}
+// Original stride atlas, original phase/anchor/foot lift. Subpixel ink coverage
+// at the vest, sash, waist and shorts is evaluated before any recolouring.
+function shadeRun(z,w,row,n,flip,bare,k,y0){
+ const p=z.data,tint=dxSkin[k.art?.skin]||dxSkin[2],cx=hips[row];
+ const belt=[129,129,132,131,130][row]+(y0-4)*.64;
+ for(let i=0;i<p.length;i+=4){
+  if(p[i+3]<6)continue;
+  const x=i/4%w,y=Math.floor(i/4/w),r=p[i],g=p[i+1],b=p[i+2],l=(r+g+b)/3;
+  if(y>=181&&((r-b<31&&b-r<40)||(r-b<53&&g-b<21)||y>=280||row===4&&y>212&&r-b<57)&&l>55){
+   const edge=p[i+3]<198||p[i-4+3]<100||p[i+7]<100||p[i-w*4+3]<100||p[i+w*4+3]<100;
+   plainShoe(p,i,l,k,edge);continue
+  }
+  if(y-y0<(row>2?40:32)&&l<112&&r-b<48&&b<r+15){
+   for(let j=0;j<3;j++)p[i+j]=Math.max(8,k.hair[j]+(l-44)*.86);
+   continue
+  }
+  if(y>=(row===4?36:y0+41)&&y<=184){
+   const fabric=sat((b-r+1)/18)*sat((b-g+6)/17)*sat((185-l)/52);
+   const sash=y<=148&&y>y0+42?sat((r-g-29)/31)*sat((r-b-11)/29)*sat((r-Math.max(b,g)-14)/30)*sat((154-g)/36)*sat((154-b)/35):0;
+   const join=sat((r-g-10)/21)*sat((32-(r-b))/14)*sat((103-r)/19)*sat((b-g+20)/20)*sat((132-l)/25)*sat((b-51)/17);
+   if(fabric+sash+join>0.01){
+    const xx=(x-cx)/23,dy=y-belt+Math.min(1.5,xx*xx)*3.35-(row===1||row===3?1.65*xx:0);
+    const seam=sat(.5+dy*.51);
+    let u=sat(fabric+sash+join),red=sash;
+    if(flip&&!bare){
+     const q=y-60,center=row===1?128-q*.71+(y0-5)*.23:row===3?102+q*.29+(n>7?1.5:0):q<17?125+(q-5)*1.5:145-.35*(q-23);
+     const span=row===1?4.2:row===3?3.9:q<22?5.1:2.25;
+     red=q>=-10&&q<69?sat(span+.55-Math.abs(x-center)):0
+    }
+    const top=stripe(k.pat,(x-cx+18)/39,(y-56)/88)?k.trim:k.shirt;
+    const fold=light(l,77,102,.82),bright=(1-sash)*fold+sash;
+    const upper=bright*(1-.25*sat(1-Math.abs(dy+.8)*.68));
+    const ribbon=light(l,112,135,.97);
+    for(let j=0;j<3;j++){
+     let v=(1-seam)*top[j]*upper+seam*k.shorts[j]*bright;
+     if(!bare)v+=(k.sash[j]*ribbon-v)*red;
+     p[i+j]+=(v-p[i+j])*u
+    }
+    continue
+   }
+  }
+  if(y>y0+16&&r>b+24&&r>g+5&&g>b+4&&r>96)flesh(p,i,l,199,tint)
+ }
+ inkEdges(p,w,y0+43,171);
+}
+// Trim the white matte on the original fully inked cels. No erosion of dark
+// stride outlines. Check enclosed white islands too, including sash loops.
+function trimPaper(z,w,h){
+ const p=z.data,a=new Uint8ClampedArray(p),s=w*4;
+ for(let i=0;i<p.length;i+=4){
+  const alpha=a[i+3];
+  if(alpha<=32){p[i+3]=0;continue}
+  const r=a[i],g=a[i+1],b=a[i+2],lo=Math.min(r,g,b),hi=Math.max(r,g,b);
+  const x=i/4%w,y=Math.floor(i/s);
+  if(lo>235&&hi-lo<12&&y<h*.78){
+   // White sportswear and a bottle have ink borders. A remnant of the
+   // backing touches transparent pixels or spans a neutral white pocket.
+   let open=0;
+   for(let j of [i-4,i+4,i-s,i+s]){
+    if(a[j+3]<80)open++;
+
+   }
+   if(open>=2)p[i+3]=0;
+  }
+  let fringe=0,inner=0,pick=0;
+  for(let off of [-4,4,-s,s]){
+   if((x===0&&off===-4)||(x===w-1&&off===4)||(y===0&&off===-s)||(y===h-1&&off===s))continue;
+   let v=a[i+off+3];
+   if(v<170){fringe=Math.max(fringe,1-v/170);if(a[i-off+3]>205){inner++;pick=i-off}}
+  }
+  if(fringe||alpha<210){
+   let matte=sat((lo-74)/90);
+   p[i+3]*=sat((alpha-48)/197)*(1-matte*fringe);
+   if(inner&&lo>78){
+    for(let u=0;u<3;u++)p[i+u]=Math.min(p[i+u],a[pick+u]*.95+3)
+   }
+  }
+ }
+}
+function tintCel(pix,w,h,key,n,k,d,kit,team,look){
+ removeGaps(pix.data,w,h,key,n,d);
+ trimPaper(pix,w,h);
+ const p=pix.data,tint=dxSkin[look.skin]||dxSkin[2],base=baseTan[key].reduce((s,x)=>s+x,0)/3;
+ for(let j=0;j<p.length;j+=4){
+  if(p[j+3]<15)continue;
+  const r=p[j],v=p[j+1],b=p[j+2],Y=j/(4*w*h),X=(j/4%w)/w,l=(r+v+b)/3;
+  const helper=k==='water'&&((d>=8&&d<=14)?X<.5:X>.5);
+  if(helper)continue;
+  if(Y>.69&&l>61&&(Math.abs(r-b)<35||r-b<53&&v-b<21||Y>.966)){
+   plainShoe(p,j,l,kit,p[j+3]<215||p[j-1]<100||p[j+7]<100||p[j-w*4+3]<100||p[j+w*4+3]<100);continue
+  }
+  if((k==='relay'||Y>.12&&Y<.64)&&r-v>64&&r-b>64&&b-v<23&&b-v> -30&&r>106&&b<142&&v<135){
+   paintRGB(p,j,team.noSash?kit.shirt:kit.sash,light((r+v),217,259))
+  }else if(r-v>24&&b-v>11&&r>b-12&&r>83&&b>60){
+   const shorts=Y>.34&&v<124&&b<176&&r-b>21&&Y>.39;
+   paintRGB(p,j,shorts?kit.shorts:kit.shirt,shorts?light(l,113,131):light(l,188,214))
+  }else if(Y>.057&&r>v+5&&v>b+5&&r-b>24&&r>96){
+   flesh(p,j,l,base,tint)
+  }else if(Y<.22&&l<158&&Math.max(r,v,b)-Math.min(r,v,b)<31){
+   for(let u=0;u<3;u++)p[j+u]=Math.max(8,kit.hair[u]+(l-59)*.81)
+  }else if(Y>.68&&l>74&&Math.max(r,v,b)-Math.min(r,v,b)<32){
+   plainShoe(p,j,l,kit,p[j+3]<215||p[j-1]<100||p[j+7]<100||p[j-w*4+3]<100||p[j+w*4+3]<100)
+  }
+ }
+}
+// Neutral unprinted areas between legs or between the arm and the seam.
+// Work on connected regions, protecting white piping, bottle and white shoes.
+function removeGaps(p,w,h,key,n,d){
+ const mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
+ const start=key==='launch';
+ for(let y=0;y<h*.927;y++)for(let x=0;x<w;x++){
+  let z=y*w+x,i=4*z;
+  const lo=Math.min(p[i],p[i+1],p[i+2]),hi=Math.max(p[i],p[i+1],p[i+2]);
+  if(p[i+3]&&lo>=(y>h*.54?202:219)&&hi-lo<22)mask[z]=1
+ }
+ for(let a=0;a<mask.length;a++)if(mask[a]){
+  queue[0]=a;mask[a]=0;
+  let l=w,r=0,t=h,b=0,m=1,white=0,holes=0;
+  for(let j=0;j<m;j++){
+   let z=queue[j],x=z%w,y=z/w|0;
+   if(p[4*z]>247&&p[4*z+1]>246&&p[4*z+2]>246)white++;
+   l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);b=Math.max(y,b);
+   for(let off of [-1,1,-w,w]){
+    if(p[4*(z+off)+3]<100)holes++;
+    if(mask[z+off]){queue[m++]=z+off;mask[z+off]=0}
+   }
+  }
+  const mid=(r+l)/(2*w),legs=t>=h*.45&&b<h*.92&&t<h*.69,arm=t>h*.18&&b<h*.53&&(r-l>3||holes);
+  const frontGap=(key==='water'||key==='near'||key==='sip')&&d===0&&mid<.38&&t>=h*.52&&t<h*.65&&b<h*.74&&r-l<9;
+  const empty=frontGap||(legs&&b<h*.71&&r-l<9&&white>.18*m||arm&&white>.78*m&&r-l>5&&holes>=3)&&(holes>=1||m>5)&&!(t>h*.29&&b<h*.42&&mid>.25&&mid<.75&&key==='water');
+  if(empty||start&&n===0&&mid<.36&&t<h*.46&&white>.18*m){
+   for(let j=0;j<m;j++)p[queue[j]*4+3]=0
+  }
+ }
+}
+// Soften chroma stair steps at dye boundaries without changing the alpha,
+// the athlete's silhouette, or any stride coordinates.
+function inkEdges(p,w,top,bottom){
+ const a=new Uint8ClampedArray(p),s=w*4;
+ for(let i=s*top+4;i<s*bottom-4;i+=4){
+  if(a[i+3]<216||a[i]<105||a[i]-a[i+1]<12||a[i+1]-a[i+2]>17)continue;
+  const x=(i/4)%w;if(!x||x===w-1)continue;
+  for(let j=0;j<3;j++){
+   const v=a[i+j],k=i+j;
+   let delta=0;
+   for(const dir of [-4,4,-s,s]){
+    if(a[i+dir+3]<180)continue;
+    if(Math.abs(a[i+dir]-a[i])+Math.abs(a[i+dir+1]-a[i+1])+Math.abs(a[i+dir+2]-a[i+2])<40)continue;
+    delta+=a[k+dir]-v
+   }
+   p[k]=v+delta*.165
+  }
+ }
+}
+// Use the same ink softness on the double-density relay sheet on iOS and desktop.
+function softenPair(p,w,h){
+ const work=new Uint8ClampedArray(p.length);
+ for(let j=0;j<p.length;j+=4){
+  const a=p[j+3]/255;
+  for(let k=0;k<3;k++)p[j+k]*=a
+ }
+ for(let pass=0;pass<2;pass++){
+  for(let i=4;i<p.length-4;i++)work[i]=(p[i-4]+2*p[i]+p[i+4])*.25;
+  let dy=w*4;
+  for(let i=0;i<p.length;i++)p[i]=(work[i<dy?i:i-dy]+2*work[i]+work[i>=p.length-dy?i:i+dy])*.25;
+ }
+ for(let j=0;j<p.length;j+=4)if(p[j+3]){
+  const f=255/p[j+3];for(let k=0;k<3;k++)p[j+k]*=f
+ }
+}
 const stripe=(p,x,y)=>p==='band'?y>.42&&y<.6:p==='yoke'?y<.26:p==='side'?x<.15||x>.85:p==='split'?x>.5:p==='pin'?x*7%1<.18:p==='v'?y<.6&&Math.abs(Math.abs(x-.5)-(.4-y*.66))<.08:p==='sash'?Math.abs(x-y)<.1:false;
 function costume(team,art,fx=false){
  const shirt=rgba(team.top)||[239,123,179],shorts=rgba(team.shorts)||shirt.map(v=>v*.55),
@@ -98,56 +287,7 @@ function classicCel(key,k){
  c.width=w+2*p;c.height=300+2*p;
  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,p,p);
  const z=g.getImageData(p,p,w,300),d=z.data;
- let bleed;
- if(bare){
-  bleed=new Uint8Array(w*156);
-  for(let yy=44;yy<=141;yy++)for(let xx=3;xx<w-3;xx++){
-   const u=yy*w+xx,i=4*u;
-   if(d[i+3]>110&&d[i]>106&&d[i]-d[i+1]>72&&d[i]-d[i+2]>72){
-    for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++)if(x*x+y*y<=10)bleed[u+y*w+x]=1
-   }
-  }
- }
- const tint=dxSkin[a.skin]||dxSkin[2],hc=k.hair;
- for(let j=0;j<d.length;j+=4){
-  if(d[j+3]<8)continue;
-  const r=d[j],v=d[j+1],b=d[j+2],X=(j/4)%w,Y=Math.floor(j/4/w),l=(r+v+b)/3;
-  let col,scale=1;
-  const ribbon=Y>=44&&Y<=148&&r>107&&r-v>77&&r-b>70&&v<137&&b<117;
-  const fabric=Y>=(row===4?37:42)&&Y<=184&&b>r+10&&b>=v-7&&l<175;
-  if(bare&&Y>=43&&Y<=145&&(ribbon||bleed[j/4]&&l<138||r>94&&r-v>55&&r-b>53&&v<139&&b<130)){
-   col=Y>=135?k.shorts:stripe(k.pat,(X-hips[row]+18)/39,(Y-56)/88)?k.trim:k.shirt;
-   scale=1.045+.084*Math.cos(X*.29+Y*.055)+.031*Math.sin(Y*.62-X*.11)
-  }else if(!bare&&flip&&Y>=50&&Y<=136&&(ribbon||fabric||Y>=54&&r>96&&r-v>61&&r-b>55&&b<98)){
-   // At opposite azimuth the strap crosses from the far shoulder to
-   // the near hip. Use the vest material as the occlusion mask.
-   const q=Y-60;
-   const center=row===1?128-q*.71+(y-5)*.23:row===3?102+q*.29+(n>7?1.5:0):q<17?125+(q-5)*1.5:145-.35*(q-23);
-   const span=row===1?4.2:row===3?3.9:q<22?5.1:2.25;
-   const off=Math.abs(X-center);
-   const bright=ribbon?1.09+.07*Math.cos(X*.4):Math.max(.49,Math.min(1.23,l/68));
-   if(off<=span&&q<69){
-    col=k.sash;scale=bright*(off>span-1?.69:1.04)
-   }else{
-    col=Y>=135?k.shorts:stripe(k.pat,(X-hips[row]+18)/39,(Y-56)/88)?k.trim:k.shirt;
-    scale=bright
-   }
-  }else if(ribbon){
-   col=k.sash;scale=Math.min(1.4,Math.max(.38,l/122))
-  }else if(fabric){
-   col=Y>=135?k.shorts:stripe(k.pat,(X-hips[row]+18)/39,(Y-56)/88)?k.trim:k.shirt;
-   scale=Math.min(1.32,Math.max(.32,l/65))
-  }else if(Y>183&&l>65&&Math.max(r,v,b)-Math.min(r,v,b)<=32&&b<=r+10){
-   const mix=Math.min(1,(l-65)/65)*.92;
-   for(let i=0;i<3;i++)d[j+i]=d[j+i]*(1-mix)+mix*(k.shoe[i]*l/206+Math.max(0,l-214)*1.15)
-  }else if(Y-y<(row>2?40:32)&&l<112&&r-b<48&&b<r+15){
-   const shade=(l-44)*.86;
-   for(let i=0;i<3;i++)d[j+i]=Math.max(8,hc[i]+shade)
-  }else if(a.skin!==2&&r>b+16&&r>v+5&&v>b+2){
-   for(let i=0;i<3;i++)d[j+i]=d[j+i]*tint[i]+Math.max(0,l-215)*.16
-  }
-  if(col)for(let i=0;i<3;i++)d[j+i]=col[i]*scale
- }
+ shadeRun(z,w,row,n,flip,bare,k,y);
  g.putImageData(z,p,p);
  g.save();g.translate(p,p);
  const F=window.TasukiForm;
@@ -271,7 +411,7 @@ function artIndex(k,i,d){
   return d<3?['front',d]:d<8?['a',d]:['b',d-8]
  }
  const row=Math.min(d,16-d)/2;
- if(k==='start'&&i<4)return ['race',row*4+Number(i===3)];
+ if(k==='start'&&i<4)return [row?'race':'launch',row*4+Number(i===3)];
  if(k==='goal'&&i>=3)return ['end',row*4+Number(i>6)];
  if(k==='rest')return ['end',row*4+(i===0?1:i<4?2:3)];
  return ['run',((k==='start'?i-4:i)+16)%16]
@@ -282,6 +422,7 @@ function memo(id,fn){
  return v
 }
 function exposure(k,i,d,team=blue,look={}){
+ if(matchA(team))team={...team,...pinkA};
  d=view(k,i,d);
  const [key,n]=artIndex(k,i,d),kit=costume(team,look),id='A-'+key+'-'+n+'-'+d+'-'+Number(!!team.noSash)+'-'+kit.key;
  return {key:id,render:()=>memo(id,()=>{
@@ -293,42 +434,47 @@ function exposure(k,i,d,team=blue,look={}){
   const g=c.getContext('2d',{willReadFrequently:true});
   if(!pair(k)&&d>8){g.translate(w,0);g.scale(-1,1)}
   g.drawImage(images[key],x,y,w,h,0,0,w,h);
-  // Apply university colours to the completed drawing, without displacing any pixels.
-  const pix=g.getImageData(0,0,w,h),p=pix.data,tint=dxSkin[look.skin]||dxSkin[2];
-  const balance=baseTan[key].map((v,u)=>sun[u]/v*tint[u]);
-  for(let j=0;j<p.length;j+=4){
-   if(p[j+3]<28)continue;
-   const r=p[j],v=p[j+1],b=p[j+2],Y=j/(4*w*h),sat=b-r;
-   const X=(j/4%w)/w;
-   const helper=k==='water'&&((d>=8&&d<=14)?X<.5:X>.5);
-   if(helper)continue;
-   const l=(r+v+b)/3;
-   let col,lum=1;
-   if((k==='relay'||Y>.135&&Y<.61)&&r-v>75&&r-b>74&&b-v<22&&b-v> -26&&r>122&&b<140&&v<132){
-    col=team.noSash?kit.shirt:kit.sash;lum=clamp((r+v)/255,.52,1.2)
-   }else if(r-v>24&&b-v>11&&r>b-12&&r>94&&b>71){
-    const shorts=v<124&&b<176&&r-b>31;
-    col=shorts?kit.shorts:kit.shirt;
-    lum=shorts?clamp(l/115,.45,1.35):clamp(l/181,.45,1.34)
-   }else if(r>v+5&&v>b+3&&r-b>14&&r>96){
-    for(let u=0;u<3;u++)p[j+u]*=balance[u]
-   }else if(Y<.33&&l<135&&Math.max(r,v,b)-Math.min(r,v,b)<31){
-    for(let u=0;u<3;u++)p[j+u]=Math.max(8,kit.hair[u]+(l-59)*.81)
-   }else if(Y>.68&&l>96&&Math.max(r,v,b)-Math.min(r,v,b)<33&&look.shoe!==4){
-    for(let u=0;u<3;u++)p[j+u]=kit.shoe[u]*l/224+Math.max(0,l-231)*.7
-   }
-   if(col)for(let u=0;u<3;u++)p[j+u]=col[u]*lum
-  }
+  const pix=g.getImageData(0,0,w,h);
+  tintCel(pix,w,h,key,n,k,d,kit,team,look);
+  if(key==='front')softenPair(pix.data,w,h);
   g.putImageData(pix,0,0);
   const unit=key==='ref'?[291,291,286,285,284,282,275,274,270][n]:
-   key==='post'?282:key==='race'?259:key==='end'?[286,262,258,258][n%4]:k==='water'?298:h;
-  return {c,anchor:w*.5,floor:h,unit}
+   key==='launch'?299:key==='post'?282:key==='race'?[264,262,258,246,254][n>>2]:
+   key==='end'?(n%4===0?h-[12,9,7,8,11][n>>2]:n%4===3?[258,254,252,243,243][n>>2]:h):
+   k==='water'?(d===0?[297,299,294,298,293,291,293,294,292,292,292,294,297,294,293,292,293][i]:h):h;
+  // Calibrate the entire plate once, including both people and their common
+  // object. No independent scaling, animation or repositioning of body parts.
+  const aspect=key==='launch'?(n?.952:.982):
+   key==='end'&&n===2?.881:key==='front'&&n===0?1.074:
+   k==='water'&&d===0?(i===1?.897:i>=2&&i<=7?[.805,.822,.805,.806,.818,.806][i-2]:.882):1;
+  const rise=k==='water'&&d===0?.047:key==='launch'?.025:key==='end'&&n===2?.035:0;
+  if(aspect===1&&!rise&&key!=='front')return {c,anchor:w*.5,floor:h,unit};
+  const page=document.createElement('canvas');page.width=Math.round(w*aspect);page.height=h;
+  const ctx=page.getContext('2d');ctx.imageSmoothingQuality='high';
+  if(rise){
+   // Register crown, waist and ground once on the static illustration.
+   // Continuous scan conversion over the full width incl. any shared prop.
+   const copy=ctx.createImageData(w,h),p=pix.data;
+   for(let y=0;y<h;y++){
+    const y0=y+rise*(h-1)*Math.sin(Math.PI*y/(h-1));
+    const row=Math.floor(y0),f=y0-row;
+    for(let x=0;x<w;x++){
+     const a=4*(row*w+x),b=Math.min(p.length-4,a+4*w),j=4*(y*w+x);
+     const v=(1-f)*p[a+3],u=f*p[b+3],alpha=v+u;
+     copy.data[j+3]=alpha;
+     if(alpha)for(let j0=0;j0<3;j0++)copy.data[j+j0]=(p[a+j0]*v+p[b+j0]*u)/alpha
+    }
+   }
+   g.putImageData(copy,0,0)
+  }
+  ctx.drawImage(c,0,0,page.width,h);
+  return {c:page,anchor:page.width/2,floor:h,unit}
  })}
 }
 function runner(person,d){
  if(!loaded||person.giver)return;
  const v=raceLook(person.look,person.it);
- if(person.it?.team?.own&&!person.t?.noSash&&!person.it.wait){
+ if(person.it?.team?.own&&person.t&&!person.t.noSash&&!person.it.wait&&!person.it.fin){
   liveKits.set(person.it.team,person.t);liveLook.set(person.it.team,v)
  }
  const ph=(Math.floor((person.ph||0)*16)%16+16)%16;
@@ -370,11 +516,11 @@ function paint(g,w,h,k,i,d,white=false,team=blue,look={},time=0,zoom=1,offset=0)
 let kit=blue,appearance={};
 function uniform(team,v){
  const u=window.__ucUniOf?.(team);
- kit=liveKits.get(team)||(Array.isArray(u)?{top:u[0],line:u[1],pat:u[2],tas:u[3]}:{...team,top:team.top||team.color});appearance={...typeA,...(v||liveLook.get(team))}
+ kit=liveKits.get(team)||(Array.isArray(u)?{top:u[0],line:u[1],pat:u[2],tas:u[3]}:{...team,top:team.top||team.color});appearance={...typeA,...(liveLook.get(team)||raceLook(v))}
 }
 function orbit(g,w,h,k,t,deg,offset=0,zoom=1){
  return paint(g,w,h,k,cell(k,t).i,direction(deg),false,kit,appearance,t,zoom,offset)
 }
 function draw(g,w,h,k,t){return orbit(g,w,h,k,t,k==='relay'?90:0)}
-window.EkidenCels={type:"A",ready,plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
+window.EkidenCels={type:"A",exposure,ready,plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
 })();
