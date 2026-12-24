@@ -73,9 +73,10 @@ function paintGroup(g,w,h,t,opt){
  const focus=solo?0:water?.5*(1-ramp(t,.48,1.55)):.5*ramp(t,-2.22,-1.13)+.5*ramp(t,.2,1.42);
  const center=mix(xA,xB,focus),lane=mix(zA,zB,focus);
  const e=cam.e+.145*when*(1-ramp(depth,33,119));
- const R=1450,ground=143;
+ const R=1450,ground=143+Math.min(35,Math.max(0,(k.art?.height||1)-1)*150);
  const room=solo?334:Math.max(404,depth+200)*(1-ramp(t,.34,1.29))+352*ramp(t,.34,1.29);
- const scale=Math.min(h/(solo?361:422+65*when),w/room)*cam.zoom;
+ const tall=Math.max(1,k.art?.height||1,solo||water?1:next.art?.height||1);
+ const scale=Math.min(h/(solo?397:442+63*when),w/room)*cam.zoom/Math.max(1,tall/1.12);
  const W=w/scale,H=h/scale;
  g.save();g.scale(scale,scale);
  function project(p){

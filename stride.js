@@ -8,7 +8,7 @@ const loading=[];
 function sheet(i){
  if(loading[i])return loading[i];
  const im=sheets[i]=new Image();
- im.src=new URL('form-'+i+'.webp?v=9',base).href;
+ im.src=new URL(i<13?'nib-'+i+'.png?v=10':'form-'+i+'.webp?v=9',base).href;
  return loading[i]=im.decode().then(()=>{window.dispatchEvent(new Event('tasuki-sheet'));return true},()=>false)
 }
 const groups={run:[0],plain:[2],finish:[1,3,4],relay:[0,5,6,7,8,9],water:[0,10,11,12,13,14,15]};
@@ -21,8 +21,8 @@ function costume(team,art,fx=false){
  const shirt=rgba(team.top)||[239,123,179],shorts=rgba(team.shorts)||shirt.map(v=>v*.55),
  trim=rgba(team.line)||[255,255,246],sash=rgba(team.tas)||rgba(team.sash)||[186,49,55],
  shoe=rgba(window.TasukiForm?.shoes?.[art?.shoe])||[233,243,230],
- hair=rgba(window.TasukiForm?.hair?.[art?.tone])||[47,37,36];
- return {shirt,shorts,trim,sash,shoe,hair,art,fx,pat:team.pat,key:[shirt,shorts,trim,sash,shoe,hair,team.pat,art?.cut,art?.gear,art?.wear,art?.whiteArm,fx].join('/')}
+ hair=rgba(hairColours[art?.tone])||[47,37,36];
+ return {shirt,shorts,trim,sash,shoe,hair,art,fx,pat:team.pat,key:[shirt,shorts,trim,sash,shoe,hair,team.pat,art?.skin,art?.cut,art?.gear,art?.wear,art?.whiteArm,fx].join('/')}
 }
 function sleeve(x,y,m,a){
  for(let k of [0,6]){
@@ -36,73 +36,165 @@ function sleeve(x,y,m,a){
  }
  return 0
 }
+// Each gray value codes a material and a light value. All colours are
+// applied once to the whole figure; the camera never animates cut-up limbs.
+const skins=['#ffe1c7','#f6c99e','#e8af80','#d29464','#ba7953','#995939','#74412d','#512f25'];
+const skinNames=['ライト','ライトベージュ','ベージュ','ハニー','キャラメル','ブラウン','ダークブラウン','ディープ'];
+const hairColours=['#372a29','#242336','#644235','#302125','#1f1b21'];
+const pencil=[44,30,38];
+const dye=(v,f,o=0)=>'rgb('+v.map((x,i)=>Math.min(255,Math.max(0,Math.round(x*f+o*(1-i*.11))))).join(',')+')';
+function hairline(g,a,ear,eye,crown,facing,l,t){
+ const cut=a.cut||0,colour=rgba(hairColours[a.tone]||hairColours[0]);
+ const X=ear[0]-l,Y=ear[1]-t,theta=Math.atan2(crown[0]-ear[0],ear[1]-crown[1]);
+ const side=eye[0]<ear[0]?-1:1,profile=Math.min(1,Math.abs(eye[0]-ear[0])/16),rear=facing< -15;
+ const curl=[10,15,16,17,19].includes(cut);
+ g.save();g.translate(X,Y);g.rotate(theta);g.scale(side,1);
+ g.lineJoin=g.lineCap='round';
+ const rand=i=>{let v=Math.sin(i*118.45+cut*51.34)*7812;return v-Math.floor(v)};
+ const edge=dye(colour,.55,4),light=dye(colour,1.13,23),deep=dye(colour,.76),wash=dye(colour,1,4);
+ const stroke=(path,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.stroke(path)};
+ const fill=(path,col)=>{g.fillStyle=col;g.fill(path)};
+ const paint=(p,c,w=.7)=>{stroke(p,edge,w*2);fill(p,c)};
+ const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
+ const buzz=cut===7||cut===15;
+ const cx=-1.4*profile,cy=-5.2,rx=13.45+profile*2.3,ry=16.85;
+ if(!buzz){
+  let height=[2,5,4,3,3,3,3,0,4,5,3,3,5,5,3,0,3,6,1.5,4][cut]||2;
+  const size=1+height*.045,wide=cut===17?3:cut===16?1.2:0;
+  function pt(q,r=0){
+   const peak=Math.exp(-((q-1.53)**2)*3.9);
+   return [cx-(rx+wide+r)*Math.cos(q),cy-(ry+(cut===9?height*peak:height)+r)*Math.sin(q)]
+  }
+  let outline=new Path2D(),lo=rear?-.26:-.08,hi=rear?3.44:3.1-profile*.18;
+  outline.moveTo(...pt(lo));
+  for(let i=1;i<=19;i++){
+   let q=lo+(hi-lo)*i/19,step=(hi-lo)/19;
+   const fuzz=rand(i)*([2,4,8,9,12].includes(cut)?3.4:.94);
+   const r=pt(q+step*.28,fuzz),b=pt(q-.11,1.2),z=pt(q,-.3);
+   outline.quadraticCurveTo(...b,...r);outline.lineTo(...z)
+  }
+  outline.lineTo(cx+(rx-1),rear?4:-6-profile*2);
+  if(rear)outline.quadraticCurveTo(cx,12,cx-rx+2,1);
+  else outline.quadraticCurveTo(cx,-12,cx-rx+1,-4);
+  outline.closePath();paint(outline,wash,.62);
+  if(curl){
+   for(let layer=0;layer<3;layer++)for(let i=0;i<19;i++){
+    const q=.08+(Math.PI-.16)*(i+.23*rand(i+5))/18;
+    const [x,y]=pt(q,1.12-layer*3.1+rand(i+40)*1.4);
+    const rad=(cut===17?2.88:cut===16?1.92:2.24)*(.65+rand(i*8+layer)*.55);
+    dot(x,y,rad+.42,deep);dot(x+.14,y-.22,rad,rand(i*9)<.42?wash:dye(colour,1.15,5));
+    if(rand(i+layer*7)>.37){let p=new Path2D();p.arc(x,y,rad*.72,3.4,5.44);stroke(p,light,.56)}
+   }
+  }else{
+   let part=({5:.51,6:.17,11:.27,13:.25,18:.28})[cut]??.57;
+   const breeze=[1,2,9,12,13].includes(cut),sweep=[6,11,13].includes(cut);
+   for(let i=0;i<22;i++){
+    let u=(i+.5)/22,dx=(u*2-1)*rx,sgn=u<part?-1:1,
+      root=part*2-1,bow=sgn*(1.2+3.1*rand(i+18));
+    let end=rear?3.8-6*Math.abs(dx/rx):-6.1-3.3*profile+(cut===14?2.8:0)-Math.abs(u-part)*(breeze?2.7:1.4)-rand(i+13)*2;
+    if(cut===5)end-=5*Math.exp(-((u-.5)**2)*90);
+    if(sweep)end-=4.5*(1-u);
+    if(breeze)end-=3.4;
+    const x=cx+dx+(sweep?1.7:0),sx=cx+root*rx*.66+dx*.26,sy=cy-(ry-1)*size+rand(i+9)*2;
+    const strand=new Path2D();strand.moveTo(sx,sy);
+    strand.quadraticCurveTo(x-bow,-20+rand(i+22)*3,x,end);
+    strand.quadraticCurveTo(x-3.4*sgn,-13,sx,sy);
+    fill(strand,i%3===0?deep:wash);
+    const glint=new Path2D();
+    const u0=.42+.13*rand(i),point=q=>[(1-q)**2*sx+2*(1-q)*q*(x-bow)+q*q*x,(1-q)**2*sy+2*(1-q)*q*(-18)+q*q*end];
+    glint.moveTo(...point(u0));glint.lineTo(...point(u0+rand(i+2)*.24+.06));stroke(glint,i%3?light:deep,.46+rand(i+66)*.35)
+   }
+   if(cut===18){
+    for(let i=-2;i<=2;i++){
+     let q=i*4.4,p=new Path2D();p.moveTo(cx+q*.68,-22);p.quadraticCurveTo(cx+q,-18,cx+q*1.16,-8.5);
+     stroke(p,edge,2.55);stroke(p,light,.56)
+    }
+   }
+  }
+ }else{
+  // The base cap is a fitted, close-cropped hairline in all views.
+  g.globalCompositeOperation='source-atop';
+  for(let i=0;i<165;i++){
+   let x=2*rand(i)-1,y=rand(i+180);
+   let yy=cy-ry*Math.sqrt(1-x*x)*y;
+   if(!rear&&yy> -10+3*Math.abs(x))continue;
+   dot(cx+x*(rx-.8),yy,cut===15?.68:.36,i%3?deep:light)
+  }
+ }
+ if(a.gear===1||a.gear===2){
+  const p=new Path2D();p.moveTo(cx-rx,-4.3);p.quadraticCurveTo(0,-8.1,cx+rx,-5.4);
+  stroke(p,edge,4.5);stroke(p,a.gear===1?'#fff8e5':window.TasukiForm.shoes[a.shoe],3.45)
+ }
+ g.restore();
+ if(a.gear===3&&facing>-13){
+  g.save();g.translate(eye[0]-l,eye[1]-t);g.rotate(theta*.45);
+  g.strokeStyle='#192133';g.lineWidth=2.35;g.beginPath();g.moveTo(ear[0]-eye[0],-2.1);g.lineTo(0,0);g.stroke();
+  for(let s of facing<46?[0]:[-1,1]){
+   let dx=s*5.5*facing/100;g.fillStyle='#18253b';g.beginPath();g.ellipse(dx,0,s===0?4.9:5,3.6,-.11,0,Math.PI*2);g.fill();
+   g.fillStyle='#87d8e9';g.fillRect(dx-3,-2,4,1)
+  }g.restore()
+ }
+}
 function get(key,k){
  if(!has(key))return;
- const crew=key.startsWith('crew'),id=crew?key:key+k.key;
+ const crew=key.startsWith('crew'),id=crew?key:key+'|'+k.key;
  if(cache.has(id))return cache.get(id)
  const [i,X,Y,w,h,l,t,hand,eye,ear,crown,facing,...limbs]=frames[key];
- let c=document.createElement('canvas');c.width=w;c.height=h;
- const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(sheets[i],X,Y,w,h,0,0,w,h);
- const a=k.art||{},z=g.getImageData(0,0,w,h),d=z.data,ink=a.whiteArm?[236,234,222]:[36,41,53];
+ const pad=crew?0:11,c=document.createElement('canvas');c.width=w+pad*2;c.height=h+pad*2;
+ const g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(sheets[i],X,Y,w,h,pad,pad,w,h);
+ const a=k.art||{},z=g.getImageData(pad,pad,w,h),d=z.data;
  if(!crew){
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const j=4*(x+y*w);if(d[j+3]<15)continue;
-  const r=d[j],v=d[j+1],b=d[j+2],px=x+l,py=y+t;
-  let col,scale=1;
-  const head=Math.abs(px-ear[0])<19&&Math.abs(py-ear[1]+7)<21;
-  if(head&&v<72&&r<85&&b<83&&v<=r+13){col=k.hair;scale=(r+v+b)/121}
-  else if(r>85&&v<101&&r-v>59&&r-b>49&&v<b+12){col=k.sash;scale=r/207}
-  else if(b>v+23&&b>r+24&&b>78&&b-v>Math.max(21,.26*b)){
-   if(v<r+6){col=k.shorts;scale=b/131}
-   else {const xx=(px-150-(ear[0]-150)*.51)/44+.5,yy=(py-ear[1]-21)/74;
-    col=stripe(k.pat,xx,yy)?k.trim:k.shirt;scale=b/179}
-  }else if(py>146&&v>r+36&&v>=b-6&&b>r+24){col=k.shoe;scale=v/186}
-  else if(r>v+15&&v>b+11&&r>99){
-   const part=a.wear&&!head?sleeve(px,py,limbs,a):0
-   if(part){col=part===1?k.shirt:ink;scale=r/227}
-   else if(k.fx){col=[132,79,53];scale=r/227}
+  const values=new Uint8Array(w*h);
+  for(let j=0;j<values.length;j++)values[j]=d[j*4];
+  const skin=rgba(skins[a.skin]||skins[2]);
+  const palette=[null,skin,k.shirt,k.shorts,[248,242,228],k.sash,k.shoe,k.hair,[27,117,159],[175,229,239],[32,32,53],[104,51,39],pencil,skin];
+  const sleeveInk=a.whiteArm?[232,229,220]:[37,40,53];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const j=x+y*w,q=j*4,v=values[j];if(!v){d[q+3]=0;continue}
+   const px=x+l,py=y+t,tag=v>>4,lit=v&15;
+   let color=palette[tag],ink=0;
+   let n=(Math.imul(px,1031)^Math.imul(py,3299))|0;n=Math.imul(n^n>>>13,1428331);n=(n>>>24)/255;
+   const grade=n-.5;
+   if(tag===14||tag===12){d[q]=53+grade*16;d[q+1]=37+grade*12;d[q+2]=45+grade*13;d[q+3]=tag===12?238:lit>6?155:72;continue}
+   if(tag===2&&stripe(k.pat,(px-150-(ear[0]-150)*.51)/44+.5,(py-ear[1]-21)/74))color=k.trim;
+   if(tag===13&&a.wear){
+    const part=sleeve(px,py,limbs,a);if(part)color=part===1?k.shirt:sleeveInk
+   }
+   const skinArea=color===skin;
+   const boundary=!values[j-1]||!values[j+1]||!values[j-w]||!values[j+w];
+   if(boundary)ink=.68+grade*.32;
+   else if((values[j-1]>>4)!==tag||(values[j-w]>>4)!==tag)ink=.34+grade*.23;
+   else if(lit<6)ink=.14;
+   // Slightly uneven graphite underdrawing, broken diagonal pencil hatching
+   // on the shaded planes and a warm reflected edge on the sunlit side.
+   const hatch=(px+py*2+Math.floor(py/13))%6;
+   const hatch2=(px*3-py+1200)%11;
+   if(lit<9&&hatch===0&&n>.2)ink+=.175;
+   if(lit<6&&hatch2===0)ink+=.19;
+   const grain=grade*(skinArea?13:18)+(hatch2===3?2:-.7);
+   let value=lit>=11?1+(lit-11)*.028:lit>=8?.869+(lit-8)*.035:.53+.042*lit;
+   if(tag===7)value=lit*.084+.16;
+   if(skinArea)value+=.025;
+   const bloom=Math.max(0,lit-9)*(skinArea?2.6:2.2);
+   for(let ch=0;ch<3;ch++){
+    const tint=skinArea&&lit<10?[5,-2,-1][ch]:0;
+    const pigment=color[ch]*value+tint+grain+bloom*(1-.23*ch);
+    d[q+ch]=pigment*(1-ink)+pencil[ch]*ink
+   }
+   d[q+3]=255
   }
-  if(col)for(let q=0;q<3;q++)d[j+q]=col[q]*Math.max(.30,Math.min(1.28,scale))
-  if(d[j+3]<225||!d[j-1]||!d[j+7]||!d[j-w*4+3]||!d[j+w*4+3]){
-   for(let q=0;q<3;q++)d[j+q]=d[j+q]*.64+9
+  g.putImageData(z,pad,pad);
+  hairline(g,a,ear,eye,crown,facing,l-pad,t-pad)
+ }else{
+  for(let j=0;j<d.length;j+=4)if(d[j+3]){
+   const noise=((Math.imul(j,1013904223)>>>24)/255-.5)*17;
+   for(let a=0;a<3;a++)d[j+a]+=noise
   }
+  g.putImageData(z,0,0)
  }
- g.putImageData(z,0,0);
- const angle=Math.atan2(crown[0]-ear[0],ear[1]-crown[1]);
- if(a.cut&&Math.abs(angle)<1.08){
-  g.save();g.translate(ear[0]-l,ear[1]-t);g.rotate(angle);g.translate(0,-24);g.scale(.74,.74);
-  const hair=window.TasukiForm.hair,v=a;
-    g.fillStyle=hair[v.tone];g.strokeStyle='#231d20';g.lineWidth=.65;
-  const line=['','M-14 10 Q-8 0 0 3 L-3 0 Q7 0 13 4 L10 1 Q19 5 20 12 Q1 5 -14 10','M-18 13 L-20 5 L-13 8 L-12 2 L-7 6 L-3 -1 L1 5 L8 0 L9 6 L16 3 L14 9 L20 8 L17 14 Q4 7 -18 13','M-18 15 Q-23 3 -12 5 Q-9 -2 -2 2 Q4 -1 9 3 Q18 1 18 11 Q0 6 -18 15','M-15 22 L-24 20 L-19 17 L-25 13 L-18 12 L-22 6 L-14 8 L-16 3 L-6 5 L-4 2 L10 4 Q-15 6 -15 22',
-  'M-18 15 Q-21 2 -7 1 Q-1 1 0 6 Q6 -4 16 5 L20 14 Q8 9 0 17 Q-5 9 -18 15',
-  'M-21 14 Q-10 -2 8 2 L15 0 L12 4 Q20 5 21 12 Q6 5 -10 13 L-8 10 Z',
-  'M-18 13 Q-11 -2 3 1 Q16 2 19 13 Q0 10 -18 13',
-  'M-17 15 L-23 11 L-14 10 L-20 4 L-8 6 L-9 0 L1 5 L6 -1 L9 6 L18 3 L14 7 L23 8 L15 14 Q-4 7 -17 15',
-  'M-15 12 L-5 3 L-7 0 L2 3 L5 -2 L10 4 L15 3 L16 10 Q2 6 -15 12',
-  'M-20 15 Q-24 8 -17 7 Q-17 0 -9 4 Q-5 -3 1 2 Q9 -2 13 4 Q21 2 20 12 Q0 10 -20 15',
-  'M-19 17 Q-17 3 -10 7 Q0 -4 12 3 L21 12 Q14 7 10 10 Q-8 14 -10 7 Z',
-  'M-19 12 L-16 4 L-8 6 L-6 0 L-1 4 L2 -1 L6 4 L10 0 L13 5 L19 4 L18 12 Q0 6 -19 12',
-  'M-19 12 Q-17 2 -4 4 L-7 1 Q6 3 10 7 L6 1 Q19 0 21 11 Q11 6 2 12 Z',
-  'M-20 18 Q-22 2 -5 1 Q19 -1 20 16 L14 15 L12 20 L6 15 L-3 20 L-8 15 Z'][v.cut];
-  const path=new Path2D(line);g.stroke(path);g.fill(path);
-  g.strokeStyle='rgba(255,235,215,.21)';g.lineWidth=1.1;g.stroke(new Path2D('M-12 9 Q-5 4 3 6 M6 6 L10 7'));
- 
-  g.restore()
- }
- if(a.gear===3&&facing>-13){
-  g.save();g.translate(eye[0]-l,eye[1]-t);g.rotate(angle*.42);
-  g.strokeStyle='#242337';g.lineWidth=2.2;g.beginPath();g.moveTo(ear[0]-eye[0],-2);g.lineTo(0,0);g.stroke();
-  g.fillStyle='#192a42';
-  for(let s of facing<47?[0]:[-1,1]){
-   let dx=s*5.5*facing/100;g.beginPath();g.ellipse(dx,0,s===0?4.9:5,3.7,-.12,0,Math.PI*2);g.fill();
-   g.fillStyle='#87d8e9';g.fillRect(dx-3,-2,4,1);g.fillStyle='#192a42'
-  }g.restore()
- }else if(a.gear===1||a.gear===2){
-  g.save();g.translate(ear[0]-l,ear[1]-t);g.rotate(angle);g.strokeStyle=a.gear===1?'#fffcf1':'rgb('+k.shoe+')';g.lineWidth=3.6;g.beginPath();g.moveTo(-13,-5);g.quadraticCurveTo(0,-8,13,-5);g.stroke();g.restore()
- }
- }
- const v={c,l,t,hand};cache.set(id,v);
- if(cache.size>172)cache.delete(cache.keys().next().value)
+ const v={c,l:l-pad,t:t-pad,hand};cache.set(id,v);
+ if(cache.size>150)cache.delete(cache.keys().next().value)
  return v
 }
 function pick(kind,j,dir){
@@ -123,5 +215,96 @@ function drawRace(r,dir,track){
  const kit=costume(r.t,r.look,r.fx);
  return {key:key+'|'+kit.key,render:()=>get(key,kit)}
 }
-window.TasukiStride={get ready(){return Promise.all(Array.from({length:16},(_,i)=>sheet(i)))},preload,get,pick,costume,drawRace,has,frames,rise:()=>0};
+function mini(canvas,v,team,dir=1,time=0,mode='run'){
+ const win=mode==='win',kick=mode==='kick',tired=mode==='tired';
+ const kind=win?'finish':kick?'burst':'run';
+ const n=win?Math.floor(time*16)%34-6:Math.floor(time*v.rate*16*(kick?1.11:tired?.85:1));
+ const key=pick(kind,n,dir),k=costume(team,v),id=key+k.key+v.cm+':'+v.body+mode;
+ if(canvas._frame===id)return;
+ const cel=get(key,k);if(!cel)return;
+ canvas._frame=id;
+ const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,f=h/389;
+ g.clearRect(0,0,w,h);
+ g.save();g.translate(w*.5,h*.946);
+ g.fillStyle='rgba(28,39,61,.17)';g.beginPath();g.ellipse(0,0,h*.176,h*.014,0,0,Math.PI*2);g.fill();
+ g.scale(f*v.width,f*v.height);
+ if(tired)g.transform(1,0,-.08*Math.sin(dir*Math.PI/4),.985,0,0);
+ g.drawImage(cel.c,cel.l-150,cel.t-294);g.restore()
+}
+function controls(root,values,change){
+ const F=window.TasukiForm;
+ root.classList.add('sketch-fields');
+ root.innerHTML=`<style>
+ .sketch-fields{display:grid;gap:6px;font:600 13px system-ui,sans-serif;color:#ecf2fb;text-align:left}
+ .sketch-fields .swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+ .sketch-fields .swatches button{position:relative;background:none;box-shadow:none;border:none;padding:0;min-width:0;min-height:38px;margin:0;cursor:pointer}
+ .sketch-fields .swatches button:before{content:"";display:block;border-radius:50%;width:min(27px,78%);aspect-ratio:1;margin:auto;background:var(--sw);box-shadow:0 0 0 1px #ffffff50}
+ .sketch-fields .swatches button[aria-pressed=true]:before{box-shadow:0 0 0 2px #101e34,0 0 0 4px #ffdb86}
+ .sketch-fields .swatches button[aria-pressed=true]:after{content:"✓";color:var(--tick);position:absolute;inset:0;display:grid;place-content:center;font-size:16px}
+ .sketch-fields label{font:inherit;color:inherit;display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap}
+ .sketch-fields select{flex:1;min-width:0;width:100%;background:#213650;color:white;padding:5px;border:1px solid #536985;border-radius:8px;font:500 15px system-ui;min-height:39px;margin:0}
+ .sketch-fields .hair-row{display:grid;gap:10px;grid-template-columns:1.45fr 1fr}
+ .sketch-fields .hair-row label{min-width:0}
+ .sketch-fields input{accent-color:#ffda84;min-width:0;flex:1;width:100%;height:38px;padding:0;margin:0}
+ .sketch-fields output{color:#ffde92;font-variant-numeric:tabular-nums;min-width:54px;text-align:right}
+ </style><div>肌の色　<small></small></div><div role="group" class="swatches" aria-label="肌の色"></div>
+ <div class="hair-row"><label>髪型<select name="cut"></select></label><label>髪色<select name="tone"></select></label></div>
+ <label>身長<input aria-label="身長" type="range" name="cm" min="150" max="205" step="1"><output></output></label>`;
+ const find=s=>root.querySelector(s);
+ const buttons=skins.map((c,i)=>{
+  const b=document.createElement('button');b.type='button';b.title=skinNames[i];b.setAttribute('aria-label',b.title);
+  b.style.setProperty('--sw',c);b.style.setProperty('--tick',i<4?'#32231d':'white');b.onclick=()=>set('skin',i);
+  find('.swatches').append(b);return b
+ });
+ const controls={cut:find('[name=cut]'),tone:find('[name=tone]'),cm:find('[name=cm]')};
+ for(const [name,items] of [['cut',F.cuts],['tone',['こげ茶','青墨','栗色','黒茶','黒']]])items.forEach((label,i)=>controls[name].add(new Option(label,i)));
+ for(const [name,el] of Object.entries(controls))el.oninput=()=>set(name,+el.value);
+ function set(k,n){values()[k]=n;sync();change()}
+ function sync(){
+  const v=values();
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===v.skin)));
+  find('small').textContent=skinNames[v.skin];
+  for(const [name,el] of Object.entries(controls))el.value=v[name];
+  find('output').textContent=v.cm+' cm'
+ }
+ sync();return sync
+}
+function editLook(name,raw,team,save){
+ const F=window.TasukiForm;
+ let draft=F.style(name,raw),dir=1,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,time=.09,prev=0;
+ const [top,line,pat,tas]=window.__ucUniOf?.(team)||[],kit={top:top||team.color,line,pat,tas};
+ const dlg=document.createElement('dialog');dlg.id='sketch-look';dlg.setAttribute('aria-label','レースの姿');
+ dlg.innerHTML=`<style>
+ #sketch-look{box-sizing:border-box;width:min(420px,96vw);max-width:96vw;background:#102138;color:white;border:1px solid #51698a;border-radius:19px;padding:14px;max-height:95dvh;overflow:auto;overscroll-behavior:contain;margin:auto;box-shadow:0 16px 56px #07132980;font:14px system-ui;text-align:left}
+ #sketch-look::backdrop{background:#041427a8}
+ #sketch-look .sk-row{display:flex;gap:6px;margin:9px 0;align-items:center}
+ #sketch-look .sk-row button{min-width:0;font:600 14px system-ui;flex:1;min-height:40px;margin:0;padding:4px;background:#223a57;border:1px solid #405673;border-radius:9px;color:white;cursor:pointer}
+ #sketch-look .sk-row button:last-child[data-save]{background:#ffda84;color:#16253b}
+ #sketch-look canvas{width:100%;height:clamp(172px,34dvh,310px);display:block;background:linear-gradient(#ebe9dd 0%,#faf8ed 83%,#dddaca 83%);object-fit:contain;border-radius:10px}
+ #sketch-look strong{color:#ffe19e;font-size:17px}#sketch-look p{color:#c2d6ea;margin:6px 0;font-size:12px}
+ </style><strong></strong><p>レース中の見た目を変更できます。能力は変わりません。</p>
+ <canvas width="470" height="530"></canvas><div class="sk-row"><button data-left>左へ</button><button data-play>一時停止</button><button data-right>右へ</button></div>
+ <div class="fields"></div><div class="sk-row"><button data-cancel>キャンセル</button><button data-default>初期設定</button><button data-save>保存</button></div>`;
+ const find=s=>dlg.querySelector(s);
+ find('strong').textContent=name;
+ const sync=controls(find('.fields'),()=>draft,()=>{});
+ find('[data-left]').onclick=()=>dir=(dir+7)%8;
+ find('[data-right]').onclick=()=>dir=(dir+1)%8;
+ const toggle=()=>find('[data-play]').textContent=running?'一時停止':'再生';toggle();
+ find('[data-play]').onclick=()=>{running=!running;toggle()};
+ find('[data-default]').onclick=()=>{const {skin,cut,tone,cm}=F.style(name,{body:draft.body});Object.assign(draft,{skin,cut,tone,cm});sync()};
+ find('[data-save]').onclick=()=>{const {skin,cut,tone,cm}=draft;dlg.close();save({skin,cut,tone,cm})};
+ find('[data-cancel]').onclick=()=>dlg.close();
+ document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
+ const canvas=find('canvas');
+ function paint(now){
+  if(!dlg.open)return;
+  if(running)time+=Math.min(.08,(now-prev)*.001);prev=now;
+  mini(canvas,F.style(name,draft),kit,dir,time);
+  requestAnimationFrame(paint)
+ }
+ requestAnimationFrame(paint)
+}
+
+window.TasukiStride={controls,editLook,mini,get ready(){return Promise.all(Array.from({length:16},(_,i)=>sheet(i)))},skins,skinNames,preload,get,pick,costume,drawRace,has,frames,rise:()=>0};
 })();
