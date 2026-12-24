@@ -72,6 +72,17 @@ function paint(k,tag,n){
   const r=d[a],v=d[a+1],b=d[a+2],x=(a/4)%c.width,y=Math.floor(a/4/c.width);
   if(y<48||y>=(tag==='w'?297:183))continue;
   let col,base=65;
+  if(tag==='d'&&k.bare&&y>=55&&y<=127){
+   const centre=96+.413*(y-56);
+   if(x>(y<88?Math.max(89,centre-12):y<115?89-(y-88)*.24:80)&&x<Math.min(centre+11,123)&&
+      !(v>130&&r>165&&r-b>35)){
+    const fold=.035*Math.cos(.18*x+.39*y)+.026*Math.sin(.78*x-y*.31);
+    const light=1.14+.11*Math.sin((x-85)*.082)+fold+.03*Math.sin(.84*x+.73*y);
+    const cloth=stripe(k.pat,(x-86)/38,(y-56)/88)?k.trim:k.shirt;
+    for(let j=0;j<3;j++)d[a+j]=cloth[j]*light;
+    continue
+   }
+  }
   if(tag==='f'&&k.bare&&y>=50&&y<=128){
     // Rebuild the native singlet between its seams *before* applying school trim.
     // The red sash includes two very dark ink edges as well as its centre.
@@ -200,19 +211,36 @@ function strideLeg(g,src,x,y,p){
  S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,x+a,y+b,r*Math.PI/180);
  S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,x,y+22,x+u,y+v);
 }
-function feet(g,k,x,y,q,start){
- const src=paint(k,'r',0);
+// The loaded foot points down-course. The other knee opens toward the
+// approaching teammate and tracks over the toes until the first push.
+function setLegs(g,k,x,y,q,t,b,launch){
+ const src=paint(k,'r',0),turn=ramp(t,-.74,-.30);
+ const shift=1-turn;
  for(const far of [true,false]){
-  let p=gait(q+(far?8:0));
-  if(start){
-   const {travel,ground,launch}=start;
-   const ax=(far?-34:31)-travel,ay=ground-19-y,dy=ay-22;
-   const len=Math.hypot(ax,dy),flex=Math.sqrt(Math.max(0,60*60-len*len*.25));
-   const ready=[ax*.5+flex*dy/len,22+dy*.5-flex*ax/len,ax,ay,far?8:0];
-   p=p.map((v,i)=>mix(ready[i],v,far?launch:ramp(launch,.25,1)));
-  }
-  strideLeg(g,src,x,y,p)
+  const hip=(far?-6:9)*shift;
+  const ax=(far?-29:34)-(b+48.72),ay=154-y-(far?1:0)*shift;
+  const dx=ax-hip,dy=ay-22,len=Math.hypot(dx,dy);
+  const flex=Math.sqrt(Math.max(0,60*60-len*len*.25));
+  const projected=far?1-1.16*(1-ramp(t,-.64,-.305)):1-.49*shift;
+  const ready=[(hip+ax)/2+dy/len*flex*projected,22+dy*.5-dx/len*flex*projected,ax,ay,far?7:0];
+  const p=gait(q+(far?8:0)).map((v,i)=>mix(ready[i],v,far?launch:ramp(launch,.25,1)));
+  const [u,v,a,h,r]=p;
+  S.bone(g,src,'M143 208Q147 197 160 206L175 273L166 282L160 280L136 228Z',150,208,166,276,x+u,y+v,x+a,y+h);
+  if(far&&turn<.59){
+   const shoe=paint(k,'f',0);
+   S.pivot(g,shoe,'M36 271H61V300H36Z',50,274,x+a,y+h,.1,.95);
+  }else S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,x+a,y+h,r*Math.PI/180);
+  S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,x+hip,y+22-11*shift,x+u,y+v)
  }
+ if(turn<.60){
+  at(g,x,y,()=>{g.scale(1.08,1.09);g.translate(-56,-135);cut(g,paint(k,'f',0),'M32 132H79L84 155L62 164L30 155Z')})
+ }else pelvis(g,paint(k,'r',4),x,y,-.055*Math.cos(q*Math.PI/8))
+}
+
+function feet(g,k,x,y,q){
+ const src=paint(k,'r',0);
+ strideLeg(g,src,x,y,gait(q+8));
+ strideLeg(g,src,x,y,gait(q));
  pelvis(g,paint(k,'r',4),x,y,-.055*Math.cos(q*Math.PI/8))
 }
 // A folded strip, not a rigid hoop. The tail lags as the new grip rises.
@@ -247,6 +275,29 @@ function counterSwing(g,k,x,y,f){
  const ex=x+43*Math.cos(u),ey=y+43*Math.sin(u);
  S.arm(g,paint(k,'r',0),x,y,ex,ey,ex+34*Math.cos(v),ey+34*Math.sin(v));
 }
+// Before the first push, use the diagonal runner with a continuous
+// jaw, neck, collar and trunk. The watch pose faces into the exchange.
+function waiting(g,k,t,bx,by,load){
+ const kit={...k,bare:true,key:k.key+'ready',sash:k.shirt};
+ const open=ramp(t,-1.4,-.66);
+ const coil=ramp(t,-.73,-.40);
+ const tilt=.018-.152*load+.18*coil;
+ const body=spine(bx,by,tilt,0,-.93,.945);
+ const arm=body.point(-12,-64);
+ const sx=arm[0],sy=arm[1];
+ const recover=ramp(t,-.69,-.415);
+ const elbow=[sx+13+15*open-10*recover,sy+38-5*open+3*recover];
+ const a=1.88+.15*open+1.76*recover;
+ const hand=[elbow[0]+32*Math.cos(a),elbow[1]+32*Math.sin(a)];
+ body.draw(g,()=>{
+  g.translate(-96,-135);
+  cut(g,paint(kit,'d',0),'M81 0H150V60L132 68L124 79L121 100L119 124L119 136L74 136L71 126L82 103L83 81L76 68L81 56L95 47Z');
+ });
+ reachArm(g,k,sx,sy,elbow[0],elbow[1],hand[0]-5*Math.cos(a),hand[1]-5*Math.sin(a));
+ grip(g,hand[0],hand[1],a,false,0);
+ return body.point(35,-63);
+}
+
 function receive(g,k,t,s,x,y,turn,load,drive){
  const shift=strideWave(s,1),effort=ramp(t,-.56,.19);
  const pitch=-.105-.16*load+.145*effort+.165*turn+.095*drive+.03*turn*shift;
@@ -280,9 +331,9 @@ function receive(g,k,t,s,x,y,turn,load,drive){
  });
  if(turn<=.61)counter();
  const [nx,ny]=axis.point(0,-85);
- const dir=t<.018?-2:t<.081?-1:t<.113?0:1;
- head(g,k,nx,ny,dir,dir===-2?-.08-.10*load-.15*effort:dir*.085+.055*turn);
- return axis.point(-24+22*turn,-67);
+ const dir=t<-.038?-1:t<.026?0:1;
+ head(g,k,nx,ny,dir,dir*.085+.055*turn);
+ return axis.point(-29+27*turn,-66);
 }
 // Clean silhouette for the insert. Keep the original upper arm and hand.
 // One curved forearm connects the two without a joint drawn over the ink.
@@ -386,16 +437,23 @@ function renderRelay(g,k,t,s,next,width){
  const elbowX=gx+44*Math.cos(u),elbowY=gy+44*Math.sin(u);
  const ux=elbowX+49*Math.cos(v),uy=elbowY+49*Math.sin(v);
  // Outgoing runner has started his turn before the incoming hand arrives.
- feet(g,next,bx,by,qb,t<0?{travel:b+48.72,ground:173,launch}:null);
- const [sx,sy]=receive(g,next,t+.33,(qb-1)/26,bx,by,turn,load,drive);
+ if(t<0)setLegs(g,next,bx,by,qb,t,b,launch);else feet(g,next,bx,by,qb);
+ const ready=ramp(t,-.69,-.385);
+ const [sx,sy]=t<-.43?waiting(g,next,t,bx,by,load):
+  receive(g,next,t+.33,(qb-1)/26,bx,by,turn,load,drive);
  const grasp=ramp(t,-.12,-.016)*(1-ramp(t,.035,.16));
  const outX=bx-63+113*pull+25*wait-9*load+13*ramp(t,-.52,-.22)*(1-ramp(t,-.22,0));
  const outY=by-10+9*ramp(t,-.34,-.08)*(1-ramp(t,.045,.32))+7*wait-24*pull+13*Math.sin(pull*Math.PI);
- const rx=mix(outX,ux+13,grasp),ry=mix(outY,uy+14,grasp);
+ // Flex at the elbow in profile instead of foreshortening the forearm.
+ const reachBack=ramp(t,-1.36,-.46);
+ const armAngle=1.68+.36*reachBack,foreAngle=2.8+.48*reachBack;
+ const xe=sx+39*Math.cos(armAngle),ye=sy+39*Math.sin(armAngle);
+ const rx=mix(xe+38*Math.cos(foreAngle),mix(outX,ux+13,grasp),ready);
+ const ry=mix(ye+38*Math.sin(foreAngle),mix(outY,uy+14,grasp),ready);
  const change=ramp(t,-.064,-.002);
  const px=mix(ux,rx,change),py=mix(uy,ry,change);
- const ex=(sx+rx)*.5+9*wait-29*pull;
- const ey=(sy+ry)*.5+3+18*load+27*pull+8*wait;
+ const ex=mix(xe,(sx+rx)*.5+9*wait-29*pull,ready);
+ const ey=mix(ye,(sy+ry)*.5+3+18*load+27*pull+8*wait,ready);
  const q=Math.atan2(ry-ey,rx-ex);
  reachArm(g,k,gx,gy,elbowX,elbowY,ux-6*Math.cos(v),uy-6*Math.sin(v));
  if(t<.026)reachArm(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
@@ -414,7 +472,7 @@ function renderRelay(g,k,t,s,next,width){
  }
  grip(g,ux,uy,v,false,ramp(t,.018,.09)*(1-ramp(t,.27,.37)));
  if(t>=.026)reachArm(g,next,sx,sy,ex,ey,rx-6*Math.cos(q),ry-6*Math.sin(q));
- grip(g,rx,ry,q,true,ramp(t,-1.12,-.78)*(1-ramp(t,-.067,.012)))
+ grip(g,rx,ry,q,true,(.36+.64*ramp(t,-1.32,-.60))*(1-ramp(t,-.067,.012)))
 }
 // The front camera looks along the road. Preserve the hand-painted skyline,
 // move the two verges in perspective and let the attendant drop back in depth.
@@ -598,7 +656,7 @@ function cameraAt(t,water,z){
  }
  if(t<-.71){
   const set=ramp(t,-1.39,-.71);
-  return [86+b+camera-31-21*set,-42+12*set,1.96-.23*set];
+  return [86+b+camera-45-17*set,-13+24*set,1.69-.16*set];
  }
  if(t<-.205)return [27-21*ramp(t,-.71,-.205),26,1.07];
  if(t<.226){
