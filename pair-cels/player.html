@@ -1,117 +1,121 @@
-<!doctype html>
-<html lang="ja">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>栄冠への襷｜4区 一枚絵 360°リプレイ</title>
+<!doctype html><html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>栄冠への襷｜レースの全身画</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#f8d88f;--edge:#364c66}
-body{margin:0;background:#091626;color:#f3f6fc;font:600 14px "Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;min-height:100dvh;display:grid;place-items:center}
-main{width:min(100vw,900px);padding:16px clamp(10px,3.5vw,24px)}
-header,nav,.controls,.strip{display:flex;align-items:center;gap:7px}
-header{justify-content:space-between;margin:0 0 14px}
-h1{font:700 clamp(19px,5.5vw,30px) serif;letter-spacing:.06em;margin:0}
-button,input{cursor:pointer;touch-action:manipulation;font:inherit}
-button{color:#e4edf9;background:#1a3049;border:1px solid var(--edge);border-radius:10px;padding:0 8px;white-space:nowrap;height:43px;min-width:0;flex:auto}
-button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-button[aria-pressed=true]{color:#142539;background:var(--gold);border-color:var(--gold)}
-nav button{padding:0 clamp(13px,3vw,23px)}
-article{background:#13233b;border-radius:16px;overflow:hidden;border:1px solid var(--edge)}
-canvas{display:block;background:#102539;width:100%;height:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+body{margin:0;color:#eef4fa;background:#091729;min-height:100dvh;display:grid;place-items:center;font:600 14px "Hiragino Sans","Noto Sans CJK JP",sans-serif}
+main{width:min(100vw,840px);padding:14px clamp(10px,3vw,22px)}
+header,nav,.row,.track,.label{display:flex;align-items:center;gap:7px}
+header{justify-content:space-between;padding:0 1px 14px}
+h1{font:bold clamp(21px,5.5vw,30px) serif;letter-spacing:.04em;margin:0}
+article{border:1px solid #354b64;border-radius:15px;background:#12243c;overflow:hidden}
+button,input{cursor:pointer;touch-action:manipulation;font:inherit;color:inherit;min-width:0}
+button{border:1px solid #425774;background:#1b324c;border-radius:9px;white-space:nowrap;flex:auto;min-height:42px;padding:0 clamp(5px,1.6vw,15px)}
+button[aria-pressed=true]{color:#112436;border-color:#fad88d;background:#fad88d}
+button:focus-visible,input:focus-visible{outline:2px solid white}
+nav{gap:5px}nav button{font-size:13px;padding:0 12px;min-height:36px}
+canvas{display:block;touch-action:none;width:100%;height:auto;cursor:grab;user-select:none;-webkit-user-select:none}
 canvas:active{cursor:grabbing}
-section{padding:14px 14px 15px}
-.strip{gap:14px;padding:5px 1px;color:#c2cfe4;font-size:12px}
-.strip span,.strip output{white-space:nowrap;font-variant-numeric:tabular-nums}
-.strip output{min-width:47px;text-align:right}
-input{width:100%;min-width:0;height:28px;margin:0;accent-color:var(--gold)}
-#seek{accent-color:#f0f4ff}
-#play{background:#ba3929;border-color:#e37451;color:white;min-width:85px}
-#hit{color:var(--gold)}
-#prev,#next{font:24px system-ui;flex:0 0 12%}
-footer{font-size:12px;color:#c0cee0;line-height:1.75;margin:13px 3px 0;font-weight:400}
-#status{font-size:14px;color:var(--gold)}
-@media(max-width:420px){section{padding:12px 9px}.controls{gap:5px}button{padding:0 4px;font-size:13px}}
-@media(max-width:355px){.controls{gap:4px}button{padding:0 3px;font-size:12px}nav button{padding:0 10px}#play{min-width:70px}}
-@media(orientation:landscape) and (max-height:535px){main{width:100vw;display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:5px 13px;padding:5px 10px}header{grid-column:2;grid-row:1;margin:0}h1{font-size:18px}nav button{padding:0 9px}footer{grid-column:2;grid-row:3;margin:0}article{display:contents}canvas{grid-column:1;grid-row:1/4;align-self:center;border-radius:10px;margin:auto;max-width:152dvh}section{grid-column:2;grid-row:2;padding:0}.controls{gap:4px}button{height:37px;font-size:12px;padding:0 4px}}
+section{padding:12px 11px 14px}
+.track{font:600 12px system-ui;color:#c5d4e5;gap:12px;padding:3px 1px}
+.track span{white-space:nowrap}
+.track output{min-width:49px;text-align:right;font-variant-numeric:tabular-nums}
+input{accent-color:#fad88d;width:100%;height:30px;margin:0}
+#time{accent-color:#ecf3ff}
+.label{justify-content:space-between;padding:0 2px 10px;font-size:13px;color:#ccdae8}
+#tag{color:#fad88d}
+#run{background:#b93427;border-color:#ec7666;min-width:96px}
+#hit{color:#fad88d}
+#prev,#next{font-size:21px;flex:0 0 12%}
+#hint{font-weight:400;font-size:12px;line-height:1.8;color:#bbcadc;margin:13px 4px 0}
+@media(max-width:445px){button{font-size:13px}.row{gap:5px}section{padding:11px 9px 12px}}
+@media(max-width:350px){button{font-size:12px;padding:0 4px}nav button{padding:0 8px}.label{font-size:12px}#run{min-width:80px}}
+@media(max-height:500px) and (orientation:landscape){main{width:100vw;padding:4px 8px;display:grid;grid-template-columns:1fr 310px;gap:6px 13px}article{display:contents}canvas{grid-column:1;grid-row:1/4;align-self:center;border-radius:10px;max-width:150dvh;margin:auto}section,header,#hint{grid-column:2;padding:0;margin:0}header{grid-row:1}section{grid-row:2}h1{font-size:19px}button{padding:0 5px;font-size:12px;min-height:35px}.row{gap:4px}#hint{font-size:11px}}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:10px}#tabs button{padding:1px;font-size:clamp(12px,3.4vw,14px)}#uniform{padding:0 8px}#side,#plus,#minus,#orbit{padding:0 4px}@media(max-height:500px) and (orientation:landscape){#tabs{grid-column:2;grid-row:2;margin:0}canvas{grid-row:1/5}section{grid-row:3}#hint{grid-row:4}#tabs button{min-height:26px}#uniform{padding:0 3px}h1{font-size:16px}}
 </style>
 <main>
-<header><h1>栄冠への襷</h1><nav aria-label="シーン"><button id="water">給水</button><button id="relay">襷渡し</button></nav></header>
-<article>
-<canvas width="960" height="600" id="screen" aria-label="4区 リプレイ。左右にスワイプして視点を変更"></canvas>
+<header><h1>栄冠への襷</h1><nav aria-label="背景"><button aria-label="ユニフォームの色を切り替え" id="uniform">ブルー</button><button id="street">沿道</button><button id="paper">白背景</button></nav></header>
+<nav id="tabs" aria-label="場面"></nav><article>
+<canvas id="screen" width="960" height="640" aria-label="選手の動き。左右スワイプで受け渡しの瞬間を16方向から表示"></canvas>
 <section>
-<div class="controls"><button id="original">固定</button><button id="orbit">360°</button><button id="left">−22.5°</button><button id="right">＋22.5°</button><button id="spin">自動回転</button></div>
-<div class="strip"><span>視点</span><input id="yaw" type="range" min="0" max="360" step="22.5" value="0" aria-label="回転角度"><output id="deg"></output></div>
-<div class="strip"><span>コマ</span><input id="seek" type="range" min="0" max="16" step="1" value="8" aria-label="再生位置"><output id="count"></output></div>
-<div class="controls"><button id="prev" aria-label="前のコマ">‹</button><button id="play">▶ 再生</button><button id="hit">受け渡し</button><button id="speed" aria-label="再生速度を切り替える">1×</button><button id="next" aria-label="次のコマ">›</button></div>
+<div class="label"><span id="tag">読み込み中…</span><span id="source"></span></div>
+<div class="row"><button id="side">真横 90°</button><button id="minus">−22.5°</button><button id="plus">＋22.5°</button><button id="orbit">自動回転</button></div>
+<div class="track"><span>視点</span><input aria-label="視点" type="range" id="view" min="0" max="16" value="4"><output id="angle"></output></div>
+<div class="track"><span>原画</span><input aria-label="原画のコマ" type="range" id="time" min="0" max="8" value="8"><output id="count"></output></div>
+<div class="row"><button id="prev" aria-label="前のコマ">‹</button><button id="run">▶ 再生</button><button id="hit">受け渡し</button><button id="speed">1×</button><button id="next" aria-label="次のコマ">›</button></div>
 </section></article>
-<footer><div id="status">読み込み中…</div>左右にスワイプで16方向、上下で拡大・縮小。<br>「受け渡し」で瞬間停止。止めたままでも視点を回せます。</footer>
+<div id="hint">左右にスワイプして視点を変更。給水と襷渡しは、受け渡しの瞬間で止めて16方向から確認できます。</div>
 </main>
-<script src="cels.js?v=544a"></script>
+<script src="line.js"></script>
 <script>
-'use strict';
-const $=s=>document.querySelector(s),screenEl=$('#screen'),g=screenEl.getContext('2d'),film=window.EkidenCels;
-const narrow=matchMedia('(max-width:760px) and (orientation:portrait)');
-let kind='water',t=0,idx=8,rate=1,playing=false,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches,free=true,angle=0,raise=0,then=0,loaded=false,drag=null;
-function broadcast(k,time,s=1,a=0,mode=true,lift=0){
- const w=narrow.matches?748:960,h=narrow.matches?682:600;
- if(screenEl.width!==w||screenEl.height!==h){screenEl.width=w;screenEl.height=h}
- const r=k==='relay',deg=film.direction(a)*22.5;
+const E=EkidenCels,$=id=>document.getElementById(id),cv=$('screen'),g=cv.getContext('2d');
+const names={start:'スタート',group:'集団走行',run:'走行',water:'給水',relay:'襷渡し',kick:'スパート',goal:'ゴール',rest:'ゴール後'};
+const teams=[E.blue,{top:'#f278b6',shorts:'#a03f6a',tas:'#b52e3a',line:'#fdf4ef'}];
+const marks={start:'号砲',group:'正面',run:'正面',water:'受け渡し',relay:'受け渡し',kick:'正面',goal:'ゴール',rest:'休息'};
+let kind='run',frame=0,dir=0,white=false,pink=1,playing=false,rotating=false,loaded=false,speed=1,last=0;
+const modulo=d=>(d%16+16)%16;
+const fps={start:8,group:24,run:24,water:6.7,relay:8,kick:28,goal:8,rest:4};
+const portrait=matchMedia('(max-width:720px) and (orientation:portrait)');
+function render(k,i,d,bg=white,team=pink,clock=0){
+ d=E.view(k,i,modulo(d));
+ const W=portrait.matches?768:1080,H=portrait.matches?640:608,head=64;
+ if(cv.width!==W||cv.height!==H+head){cv.width=W;cv.height=H+head}
+ const deg=d*22.5;
  const side=deg===0?'正面':deg===180?'背面':deg===90||deg===270?'真横':deg<90||deg>270?'斜め前':'斜め後ろ';
- g.fillStyle='#10243c';g.fillRect(0,0,w,h);
- g.save();g.translate(0,62);
- if(mode)film.orbit(g,w,h-62,k,time,a,0,1+lift);else film.draw(g,w,h-62,k,time);
- g.restore();
- g.fillStyle='#f8d88f';g.fillRect(20,15,5,32);
- g.font='bold 25px "Noto Sans CJK JP",sans-serif';g.textBaseline='middle';g.textAlign='left';g.fillText(r?'4区 → 5区':'4区',42,31);
- g.fillStyle='#fff';g.fillText(r?'小田原中継所　襷渡し':'10 km 地点　給水',r?188:118,31);
- g.textAlign='right';g.fillStyle='#f8d88f';g.fillText(mode?side+'  '+deg+'°':'固定視点',w-23,31);
- return film.cell(k,time).i
+ g.fillStyle='#10243c';g.fillRect(0,0,W,H+head);
+ g.textAlign='left';g.textBaseline='middle';g.fillStyle='#f9d78e';g.fillRect(20,17,5,30);
+ g.font='bold 25px "Noto Sans CJK JP",sans-serif';g.fillText('栄冠への襷',41,32);
+ g.fillStyle='#f9fbff';g.fillText(names[k]+(E.pair(k)&&i===E.moments[k]?'　受け渡しの瞬間':''),205,32);
+ g.fillStyle='#f9d78e';g.textAlign='right';g.fillText(side+'  '+deg+'°',W-22,32);
+ g.save();g.translate(0,head);
+ const t=E.pair(k)?E.plan[k].at[i]:k==='goal'?(i-3)*.13:k==='start'?(i-3)*.13:clock;
+ E.paint(g,W,H,k,i,d,bg,teams[team],{skin:2,tone:0,shoe:team?4:3},t);
+ g.restore()
 }
-function label(el,s){if(el.textContent!==s)el.textContent=s}
-function refresh(){
+function show(){
  if(!loaded)return;
- idx=broadcast(kind,t,rate,angle,free,raise);
- $('#seek').value=idx;label($('#count'),(idx+1)+' / 17');
- const d=angle===360?360:film.direction(angle)*22.5;$('#yaw').value=d;label($('#deg'),free?d+'°':'固定');
- label($('#play'),playing?'一時停止':'▶ 再生');label($('#speed'),rate+'×');
- for(const [id,on] of Object.entries({relay:kind==='relay',water:kind==='water',spin:auto,original:!free,orbit:free})){
-  const el=$('#'+id);if(el.getAttribute('aria-pressed')!==String(on))el.setAttribute('aria-pressed',on)
+ dir=E.view(kind,frame,dir);
+ render(kind,frame,dir,white,pink,0);
+ const pair=E.pair(kind),length=E.sequences[kind];
+ $('view').value=dir;$('view').step=pair?1:2;$('time').max=length-1;$('time').value=frame;
+ $('angle').textContent=dir*22.5+'°';$('count').textContent=(frame+1)+' / '+length;
+ $('tag').textContent=names[kind]+(pair&&frame===E.moments[kind]?'　受け渡しの瞬間':'');
+ $('source').textContent=pair?'瞬間は16方向':'8方向';
+ $('run').textContent=playing?'一時停止':'▶ 再生';$('speed').textContent=speed+'×';
+ $('minus').textContent=pair?'−22.5°':'−45°';$('plus').textContent=pair?'＋22.5°':'＋45°';
+ $('hit').textContent=marks[kind];$('uniform').textContent=pink?'ピンク':'ブルー';
+ for(const [id,v] of Object.entries({street:!white,paper:white,orbit:rotating,side:dir===4}))$(id).setAttribute('aria-pressed',v);
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===kind)
+}
+function choose(k){kind=k;dir=k==='relay'||k==='kick'?4:0;frame=0;rotating=false;playing=true;last=performance.now();show()}
+for(const [k,name] of Object.entries(names)){
+ const b=document.createElement('button');b.textContent=name;b.dataset.k=k;b.onclick=()=>choose(k);$('tabs').append(b)
+}
+function look(d){rotating=playing=false;dir=modulo(d);if(E.pair(kind))frame=E.moments[kind];show()}
+function seek(i){rotating=playing=false;frame=Math.max(0,Math.min(E.sequences[kind]-1,i));show()}
+function play(){rotating=false;playing=!playing;if(playing&&frame===E.sequences[kind]-1)frame=0;last=performance.now();show()}
+$('view').oninput=e=>{const n=+e.target.value;look(n);if(n===16){$('view').value=16;$('angle').textContent='360°'}};
+$('time').oninput=e=>seek(+e.target.value);
+const turn=()=>E.pair(kind)?1:2;
+$('minus').onclick=()=>look(dir-turn());$('plus').onclick=()=>look(dir+turn());
+$('side').onclick=()=>look(4);$('hit').onclick=()=>{if(['group','run','kick'].includes(kind))look(0);else seek(E.moments[kind])};$('run').onclick=play;
+$('speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;show()};
+$('prev').onclick=()=>seek(frame-1);$('next').onclick=()=>seek(frame+1);
+$('orbit').onclick=()=>{playing=false;if(E.pair(kind))frame=E.moments[kind];rotating=!rotating;last=performance.now();show()};
+$('paper').onclick=()=>{white=true;show()};$('street').onclick=()=>{white=false;show()};$('uniform').onclick=()=>{pink=1-pink;show()};
+let drag;
+cv.onpointerdown=e=>{if(!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,d:dir};cv.setPointerCapture(e.pointerId);look(dir)};
+cv.onpointermove=e=>{if(e.pointerId===drag?.id)look(drag.d+turn()*Math.round((e.clientX-drag.x)*14/(turn()*cv.clientWidth)))};
+cv.onlostpointercapture=cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+function tick(t){
+ if(playing&&t-last>=1000/(fps[kind]*speed)){
+  last+=1000/(fps[kind]*speed);if(t-last>120)last=t;frame++;
+  if(frame>=E.sequences[kind]-1&&!['group','run','kick'].includes(kind))playing=false;
+  frame%=E.sequences[kind];show()
  }
+ if(rotating&&t-last>=400){last=t;dir=modulo(dir+turn());show()}
+ requestAnimationFrame(tick)
 }
-function aim(deg){free=true;auto=false;angle=deg===360?360:film.wrap(deg);refresh()}
-function step(i){playing=false;i=Math.max(0,Math.min(16,i));const a=film.plan[kind].at;t=i===8?0:(a[i]+a[i+1])/2;refresh()}
-function toggle(){playing=!playing;then=0;refresh()}
-for(const k of ['relay','water'])$('#'+k).onclick=()=>{kind=k;if(playing)t=film.plan[k].at[0];else t=0;refresh()};
-$('#prev').onclick=()=>step(idx-1);$('#next').onclick=()=>step(idx+1);$('#hit').onclick=()=>step(8);
-$('#seek').oninput=e=>step(+e.target.value);$('#play').onclick=toggle;
-$('#speed').onclick=()=>{rate=rate===1?.5:rate===.5?.25:1;refresh()};
-$('#original').onclick=()=>{free=false;auto=false;refresh()};
-$('#orbit').onclick=()=>{free=true;refresh()};
-$('#spin').onclick=()=>{free=true;auto=!auto;refresh()};
-$('#left').onclick=()=>aim(film.direction(angle)*22.5-22.5);$('#right').onclick=()=>aim(film.direction(angle)*22.5+22.5);
-$('#yaw').oninput=e=>aim(+e.target.value);
-screenEl.onpointerdown=e=>{if(drag||!e.isPrimary)return;screenEl.setPointerCapture(e.pointerId);auto=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:angle,r:raise};refresh()};
-screenEl.onpointermove=e=>{
- if(drag?.id!==e.pointerId)return;
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(Math.abs(dx)+Math.abs(dy)<3)return;
- raise=Math.min(.18,Math.max(-.25,drag.r-dy/screenEl.clientHeight*.7));
- aim(drag.a+dx/screenEl.clientWidth*270)
-};
-screenEl.onlostpointercapture=screenEl.onpointercancel=screenEl.onpointerup=e=>{if(drag?.id===e.pointerId)drag=null};
-document.addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT')return;
- if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const n=e.key==='ArrowLeft'?-1:1;if(e.shiftKey)step(idx+n);else aim(film.direction(angle)*22.5+n*22.5)}
- if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
-});
-function tick(now){
- const dt=then?Math.min(.10,(now-then)*.001):0;then=now;
- if(playing){const at=film.plan[kind].at;t+=dt*rate;if(t>at.at(-1)+.17*rate)t=at[0]}
- if(auto)angle=film.wrap(angle+dt*31);
- if(auto||playing)refresh();requestAnimationFrame(tick)
-}
-window.addEventListener("celready",()=>{if(loaded){$('#status').hidden=true;refresh()}});
-window.addEventListener("celerror",()=>{auto=false;playing=false;$('#status').hidden=false;$('#status').textContent='この方向の絵を読み込めませんでした。もう一度視点を選んでください。'});
-window.addEventListener("resize",refresh);
-film.ready.then(ok=>{if(!ok){$('#status').textContent='画像を読み込めませんでした。';return}$('#status').hidden=true;loaded=true;refresh();film.prepare('relay',0,8);requestAnimationFrame(tick)});
+window.addEventListener('resize',show);
+E.ready.then(ok=>{if(!ok){$('tag').textContent='読み込みエラー';return}loaded=true;choose('run');requestAnimationFrame(tick)});
 </script></html>

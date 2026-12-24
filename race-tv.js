@@ -800,6 +800,24 @@ for(const [kind,dist] of [[0,7100],[1,9628],[2,10700],[3,20800]]){
  for(const label of scene.labels)Rt(...label)
 }
 const He=["ryokan","apart","shop","house"],Bt=(b,w,P,E)=>{for(let ot=Math.floor((z-200)/w);ot<(z+420)/w;ot++){const st=ot*w+S(ot*3+P)*4,Tt=Ae(st);if(Math.abs(st-base399)<100||Math.abs(st-base399-9628)<75||Math.abs(st-base399-7100)<56)continue;if(E?st-base399>3060&&st-base399<3310:st-base399>2950&&st-base399<3170)continue;let It=null,le=1;const be=M(st).zr,Ee=M(st).af;if(!(T.q&&(be==="base"||be==="park"))&&!(Pt(st)&&E)&&!(M(st).br>.3)&&!(E&&Ee&16&&(b>30||S(ot*5.1+P)<.6))&&!(E&&b>30&&Ee&1048576)&&!(M(st).rv>.3||te(st,9))){if(be==="factory")It=S(ot*1.7+P)<.5?"fac0":"fac1";else if(Tt==="city"){const Qn=S(ot*1.7+P),Ye=be==="tall"?.62:be==="city"?.3:be==="local"?0:.08;if(Qn<Ye){const fa=M(st);Wr(st,(E?-1:1)*(fa.hw+b),S(ot+P*3)<.5?0:1,ot*3+P);continue}const In=(Qn-Ye)/(1-Ye);It=In<.42?"office":In<.62?"apart":In<.82?"conbini":"station",le=It==="apart"?1.35:1}else Tt==="town"?It=["apart","shop","house","house","shop"][Math.floor(S(ot*1.7+P)*5)]:Tt==="mount"||Tt==="lake"?(V(st)||Tt==="lake"&&!E)&&(It=S(ot*1.7+P)<.6?"ryokan":S(ot+P)<.5?"shop":"house"):Tt==="sea"&&!E&&(It=S(ot*1.7+P)<.5?"house":"shop");if(It&&Ee&2048&&/^(house|apart|shop)$/.test(It)&&(It="hs"+Math.floor(S(ot*4.1+P)*3)),It&&Ee&262144&&(It="mc"+Math.floor(S(ot*4.3+P)*3)),It&&Ee&524288&&/^(ryokan|shop|house)$/.test(It)&&(It="on"+Math.floor(S(ot*4.7+P)*3)),It&&M(st).af&8&&S(ot*2.9+P)<.45&&(It="yokan"),M(st).af&64&&E&&b<20&&S(ot*3.3+P)<.55&&(It="rhotel"),M(st).af&256&&b<30&&S(ot*3.7+P)<.3&&(It="store"),It){const Qn=M(st);Br(st,(E?-1:1)*(Qn.hw+b),It,ot*3+P,le)}}}};Bt(10.8,22,0,1),Bt(37.8,26,7,1),pn||Bt(19.8,22,3,0);const Mt=(b,w,P,E,ot)=>{if(!(pn&&b>0))for(let st=Math.floor((z-160)/P);st<(z+420)/P;st++){const Tt=st*P+S(st*5+E)*6,It=Ae(Tt),le=T.q&&M(Tt).zr==="base"&&Math.abs(b)<25?null:ot(It,Tt);if(Math.abs(Tt-base399)<85&&Math.abs(b)<25||Math.abs(Tt-base399-7100)<46&&Math.abs(b)<24||Math.abs(Tt-base399-9628)<53&&Math.abs(b)<24)continue;if(Tt-base399>2950&&Tt-base399<(b>0?3145:3300)&&Math.abs(b)<22)continue;if(!le||te(Tt,5)||M(Tt).rv>.3||M(Tt).br>.3||b<0&&Pt(Tt)||M(Tt).af&2&&S(st*1.3+E)<.85)continue;const be=le[Math.floor(S(st*2.3+E)*le.length)];{const Ee=M(Tt),Qn=b+Math.sign(b)*S(st*7+E)*w;Nr(Tt,Qn+Math.sign(b)*(Ee.hw-4.2),be,st+E,J)}}},Qe=["street","sakura","pine","street"];Mt(-9.5,2.5,11,1,(b,w)=>window.__bayActive394?null:b==="sea"&&M(w).af&4096&&S(w*.017)<.3?["palm0","palm1"]:b==="city"?Pt(w)?null:["gink0","gink1","gink0"]:b==="sea"?S(w*.031)<.25?["spine0","spine1"]:null:b==="mount"?["cedar","cedar","pine"]:Qe),Mt(-30,10,9,4,(b,w)=>b==="sea"||b==="lake"?null:b==="mount"?["cedar"]:Qe),Mt(-20,6,5.5,11,(b,w)=>b==="mount"&&!V(w)?["cedar","cedar","street"]:T.q&&M(w).zr==="park"&&We("qkeya")?["qkeya","qkeya","street","qkeya"]:null),T.q&&We("qkeya")&&Mt(10,5,6.5,13,(b,w)=>M(w).zr==="park"?["qkeya","qkeya","street"]:null),T.q&&Gr(z,te),Mt(17,3,13,9,(b,w)=>window.__bayActive394?null:b==="sea"&&M(w).af&4096?["palm0","palm1","spine0"]:b==="city"?["gink0","gink1"]:b==="sea"?["spine0","spine1"]:b==="mount"?["cedar","pine"]:Qe);for(const[b,w,P]of[[-11,4.5,17],[-27,6,21],[-40,7,23],[-56,8,29],[-75,9,31]])Mt(b,6,w,P,(E,ot)=>E==="mount"&&!V(ot)?["cedar","cedar","pine"]:null);Mt(-7.4,1,9,41,(b,w)=>M(w).af&128?["oldcedar"]:null),Mt(7.4,1,9,43,(b,w)=>M(w).af&128?["oldcedar"]:null),Mt(14,4,6,13,(b,w)=>b==="mount"&&!V(w)?["cedar","street","cedar"]:null);{const b=(P,E,ot,st,Tt,It)=>{const le=Tt*r[P].asp;Rt(St,dt(E,ut(Wt,[0,1],(be,Ee,Qn)=>{const Ye=ot(be);return q(be,Ye,st(be,Ye)+Qn*Tt)},(be,Ee)=>[be/le,1-Ee],It),5),P,{})},w=P=>(E,ot)=>!!(E.af&P)&&!!(ot.af&P);b("ishi","b_ishi",P=>-(P.hw+2.95),(P,E)=>P.h-.2,5.4,w(32)),b("ishi2","b_ishi2",P=>-(P.hw+2.95),(P,E)=>P.h-.2,5.4,w(512)),pn||b("mikan2","b_mik2",P=>P.hw+5,(P,E)=>j(P,E)-.3,4.6,w(1024)),window.__bayActive394||b("pinebelt","b_pine",P=>-(P.hw+6.5),(P,E)=>P.h-.3,10,(P,E,ot)=>w(1)(P,E)&&S(Math.floor(ot/64)*.37)<.8),b("sasa","b_sasaF",P=>-(P.hw+3.1),(P,E)=>j(P,E)-.3,2.6,w(2)),pn||b("sasa","b_sasaN",P=>P.hw+3.1,(P,E)=>j(P,E)-.3,2.6,w(2)),b("valley","b_val",P=>-(P.hw+4.2),(P,E)=>P.h-2.4,10.5,w(4)),pn||b("valley","b_valN",P=>P.hw+10,(P,E)=>j(P,E)-2.5,9,(P,E)=>!!((P.af|E.af)&98308)&&P.wm>.5&&E.wm>.5),b("mikan","b_mikan",P=>-(P.hw+24),(P,E)=>j(P,E)-.4,9,w(16)),b("twall","b_twall",P=>-(P.hw+3),(P,E)=>P.h-.2,4.4,w(8192)),b("efence","b_efen",P=>-(P.hw+3),(P,E)=>P.h-.2,4.4,w(16384)),b("cwall","b_cwall",P=>-(P.hw+3),(P,E)=>P.h-.4,10,w(32768)),b("cliff","b_cliff",P=>-(P.hw+3),(P,E)=>P.h-.4,11,w(65536)),b("rail","b_railF",P=>-(P.hw+2.75),(P,E)=>P.h+.1,1.25,w(131072)),b("rail","b_railN",P=>P.hw+2.75,(P,E)=>P.h+.1,1.25,w(131072));for(const P of[-1,1])ge(St,dt("bwat"+P,ut(Wt,[0,1],(E,ot,st)=>q(E,P*(E.hw+3+st*400),E.h-6.5),null,(E,ot)=>E.br>.3&&ot.br>.3),6),Me("#5d7f98"),.6)}for(const[b,w,P,E,ot]of T.lm||[]){if(b<z-260||b>z+650)continue;const st=M(b);if(w==="xing"){for(const be of[-1,1]){if(be>0&&pn)continue;const Ee=q(st,be*(st.hw+E),st.h);Rt(X.trs(Ee[0],st.h+.1,Ee[2],be<0?-st.th:-st.th+Math.PI,0,ot*We("xgate").asp*be,ot,1),ae,"xgate",{})}continue}if(P>0&&pn)continue;const Tt=P*(st.hw+E),It=w==="torii"?st.h-3.2:w==="train"?st.h-.05:j(st,Tt)-.3,le=q(st,Tt,It);Rt(X.trs(le[0],It,le[2],P<0?-st.th:-st.th+Math.PI,0,ot*We(w).asp,ot,1),ae,w,{})}{const b=8.5*i.moat.asp;Rt(St,dt("moat",ut(Wt,[0,1],(w,P,E)=>q(w,-(w.hw+3.4),w.h-1.6+E*8.5),(w,P)=>[w/b,1-P],(w,P,E)=>Pt(E)&&Pt(E+4)),5),"moat",{})}{const b=75/i.rarch.asp,w=i.rarch.deck;for(const P of[-1,1])Rt(St,dt("rarch"+P,ut(Wt,[0,1],(E,ot,st)=>q(E,P*(E.hw+3.3),E.h-w*b+st*b),(E,ot)=>[E/75,1-ot],(E,ot)=>E.rv>.5&&ot.rv>.5),5),"rarch",{});for(const P of[-1,1])ge(St,dt("rwat"+P,ut(Wt,[0,1],(E,ot,st)=>q(E,P*(E.hw+4+st*500),E.h-8),null,(E,ot)=>E.rv>.3&&ot.rv>.3),6),Me("#5d7f98"),.6)}for(let b=Math.floor((z-300)/700);b<(z+520)/700;b++){const w=b*700+250+S(b*.7)*200,P=M(w);P.zn!=="city"||P.rv>.2||Math.abs(w-z)>520||w<60||w>T.L-60||(S(b*1.3+.2)<.28?cl(w,"railov",2*(P.hw+2.8)+10,.62,.22,7,"#5b6b63"):S(b*2.1)<.75&&cl(w,"fbridge",2*(P.hw+2.8)+4,.9,.08,2.4,"#7f9a92"))}if(T.ote&&Math.abs(z)<600){const b=M(-7),w=2*(b.hw+2.8)+16;cl(-7,"otestart",w,0,0,0)}for(let w=Math.floor((z-200)/230);w<(z+480)/230;w++){const P=w*230+120,E=M(P);if(!(E.zn==="city"||E.zn==="town"&&E.hw>5)||E.rv>.2||T.q&&(E.zr==="base"||E.zr==="park"))continue;const ot=E.th,st=6.2,Tt=st*We("sigcar").asp,It=q(E,-(E.hw+.7)+Tt*.42,E.h);Rt(X.trs(It[0],E.h+.12,It[2],-ot+Math.PI/2,0,-Tt,st,1),ae,"sigcar",{});const le=q(E,E.hw+.6,E.h);if(pn||Rt(X.trs(le[0],E.h+.12,le[2],De(le[0],le[2]),0,3.2*We("sigped").asp,3.2,1),ae,"sigped",{}),w%5===2){const be=q(E,-(E.hw+1.6),E.h);Rt(X.trs(be[0],E.h+.12,be[2],De(be[0],be[2]),0,6*We("sigsign").asp,6,1),ae,"sigsign",{})}}for(let w=Math.floor((z-60)/5.5);w<(z+200)/5.5;w++){const P=w*5.5+S(w*1.9)*2,E=M(P);if(E.zn!=="city"||E.rv>.2||S(w*.37+5)>.33)continue;const ot="cfan"+Math.floor(S(w+.11)*3),st=1.72,Tt=q(E,-(E.hw+1.5+S(w+.4)*.8),0);Rt(X.trs(Tt[0],E.h+.12,Tt[2],De(Tt[0],Tt[2]),0,st*We(ot).asp*(S(w+.8)<.5?-1:1),st,1),ae,ot,{})}if(!(T.tapeT&&vt-T.tapeT<2.2)&&Math.abs(T.L-z)<500&&!(((Et?"":Pn)==="front"||(Et?"":Pn)==="df")&&G.some(b=>b.tp!=null&&b.tp<5))){const b=M(T.L),w=q(b,0,b.h),P=b.th,E=Ht[2]>0&&Ht[1]<12&&Math.abs(Ht[0])<6;E||ge(X.trs(w[0],b.h+1.15,w[2],-P+Math.PI/2,0,2*b.hw+1.4,.07,.1),ct,Me("#ffffff"),1);for(const ot of[-1,1]){if(E&&ot>0)continue;const st=q(b,ot*(b.hw+.6),b.h);Rt(X.trs(st[0],b.h+.12,st[2],De(st[0],st[2]),0,1.72*r.ysd.asp,1.72,1),ae,"ysd",{})}}{const b=[[0,1.52],[1,1.69],[2,1.49],[4,1.65],[5,1.85],[6,1.71],[0,1.52],[4,1.65],[5,1.85],[3,3.05]],w=6,P=11,E=vt*P,ot=Tt=>T.q&&(Tt.zr==="base"||Tt.zr==="park")?0:Tt.zr==="tall"||Tt.zr==="city"?.9:Tt.zr==="shop"?.65:Tt.zr==="factory"?.45:Tt.zr==="local"?.3:Tt.zn==="sea"?.14:.22,st=Math.hypot(Z,lt)||1;for(let Tt=Math.floor((z-260+E)/w);Tt<=Math.floor((z+560+E)/w);Tt++){const It=Tt*w+S(Tt*1.7)*2-E;if(It<z-260||It>z+560)continue;const le=M(It);if(S(Tt*.913+5)>ot(le)||le.zn==="mount"||le.zn==="lake"||le.br>.2||le.rv>.2||Pt(It)||It<320||It>T.L-320||T.gates.some(Jr=>Math.abs(Jr-It)<230)||(Et?Ht[2]>3&&Ht[1]<7&&Math.abs(It-z)<30:!(Pn==="back"||Pn==="front")&&Math.abs(It-z)<40))continue;const be=b[Math.floor(S(Tt*2.9+1)*b.length)],Ee=le.hw>8.5?[2.3,5.6,8.9]:le.hw>5?[1.7,4.9]:[le.hw*.5],Qn=Ee[(Tt%Ee.length+Ee.length)%Ee.length],Ye=q(le,Qn,le.h),In=Math.cos(le.th),fa=Math.sin(le.th),Si=(Z*In+lt*fa)/st,bo=Si>.55?"f":Si<-.55?"b":"s",Ri="cv"+be[0]+bo,Oi=r[Ri];if(!Oi)continue;const Kr=bo==="s"?(Ut[0]-Ye[0])*-fa+(Ut[2]-Ye[2])*In<0?1:-1:1;ke(Ye[0],Ye[1],Ye[2],bo==="s"?be[1]*1.4:be[1]*.75,bo==="s"?.9:be[1]*1.3),ye(Ye[0],Ye[1],Ye[2],Ri,be[1]*Oi.asp,be[1],.5,1,Kr)}}}const wn=G.map(D=>{const gt=M(D.s),at=nt(D,gt),Nt=q(gt,at,gt.h);return{r:D,x:Nt[0],y:Nt[1],z:Nt[2],dist:Math.hypot(Ut[0]-Nt[0],Ut[2]-Nt[2])}}).sort((D,gt)=>gt.dist-D.dist);for(const D of wn){const gt=D.r.it,at=Se(D),Nt=ze(D);{const pt=ki(D.x,D.y,D.z),L=ki(D.x,D.y+1.75,D.z);pt&&L?(gt.x=pt[0],gt.y=pt[1],gt.s3=Math.max(4,pt[1]-L[1]),gt.vis=!D.r.hide&&D.dist>=(Et||Math.abs(z-base399-3050)<320?1.35:5)&&pt[0]>-40&&pt[0]<dl+40&&pt[1]>-20&&pt[1]<hl+60):gt.vis=!1}if(Ti&&D.dist<90&&D.dist>4&&!gt.wait&&!D.r.hide)for(let pt=0;pt<2;pt++){const L=(vt*1.25+D.r.ph*.31+pt*.5)%1,rt=.16+L*.42,it=D.x+ht[0]*(.28+L*.3),kt=D.z+ht[1]*(.28+L*.3),Xt=D.y+1.58+L*.22;ro.push([X.trs(it,Xt-rt/2,kt,De(it,kt),0,rt,rt,1),.36*(1-L)*Math.min(1,L/.12)])}if(D.dist<(Et||Math.abs(z-base399-3050)<320?1.35:5)||D.r.hide)continue;if(T.track&&D.r.pre!=null&&A.tkR&&(at==="rfront"||at==="r45f")){const pt=A.tkR,L=Math.max(0,Math.min(2,D.r.pre)),rt=Wa(D.r,"tkR",L);if(rt){const it=1.8*pt.sz[L][1]/300;ke(D.x,D.y,D.z,.6,.4),ye(D.x,D.y,D.z,rt,it*pt.sz[L][0]/pt.sz[L][1],it,.5,1,1)}continue}
+// Use complete cels and the original road-space foot anchor. Keep track events independent.
+if(!T.track&&window.EkidenCels?.runner&&!D.r.giver){
+ const person=D.r,view=({rfront:0,r45f:1,r45b:3,rback:4})[at]??2;
+ const exposure=window.EkidenCels.runner(person,(8+(Nt<0?-view:view))%8);
+ if(exposure){
+  const id='line4/'+exposure.key;
+  if(!me[id]){
+   const {c,anchor,floor,unit}=exposure.render();
+   un(id,c);me[id].origin=[anchor,floor,c.width,c.height,unit];
+  }
+  lookCache.delete(id);lookCache.set(id,1);
+  const [ax,ay,cw,ch,unit]=me[id].origin;
+  const ratio=1.8*(person.look?.height||1)*1/unit;
+  ke(D.x,D.y,D.z,.63,.4);
+  ye(D.x,D.y,D.z,id,cw*ratio,ch*ratio,ax/cw,ay/ch,1);
+  continue
+ }
+}
 // Use one registered full-body texture in every normal RaceTV camera.
 if(!D.r.ready&&!D.r.pre&&window.TasukiStride?.drawRace){
  const person=D.r,side=Nt<0?-1:1;
@@ -928,41 +946,26 @@ function exchangeRate(t,dt,rate){
  if(!next)return rate;
  return Math.min(rate,Math.max(rate>5?1.65:1,(next.at-2.45-t.T)/dt));
 }
-// Illustrated pair close-ups in the leg four broadcast. No simulation state is
-// written by the renderer. Other legs and user-controlled runs
-// keep their original cameras. Use the previous cuts if assets are unavailable.
+// Share the whole drawings with the mobile replay on every ekiden leg.
 const celRoot4=new URL('pair-cels/',document.currentScript?.src||document.baseURI);
-const celTimes4=new WeakMap();
-let celLoading4=false,celReady4=false;
+let celReady4=false;
+function armCels(){
+ if(window.EkidenCels){window.EkidenCels.ready.then(ok=>{celReady4=ok});return}
+ const script=document.createElement("script");
+ script.onload=()=>window.EkidenCels?.ready.then(ok=>{celReady4=ok});
+ script.src=new URL("line.js?v=race4",celRoot4).href;document.head.appendChild(script)
+}
+armCels();
 function showPair4(t){
- const m=t.M,c=m.C,o=m.own;
- if(!/箱根/.test(c.title||"")||c.start.length!==10||m.day!==0||t.cam!=="own"||
-    t.phase!=="race"||t.sr||t.manualRelay||t.call||t.gun||!o?.secs?.[3]||
-    !Number.isFinite(o.roadStart[3])||t.speeds[t.speed]>5)return false;
- const section=o.secs[3],start=o.roadStart[3];
- if(t.T<start-5||t.T>start+section.dur+3.2)return false;
- if(!celLoading4){
-  celLoading4=true;
-  const script=document.createElement("script");
-  script.onload=()=>window.EkidenCels?.ready.then(ok=>{celReady4=ok});
-  script.src=new URL("cels.js?v=544a",celRoot4).href;document.head.appendChild(script)
- }
  if(!celReady4||!t.W||!t.H)return false;
- let cache=celTimes4.get(section);
- if(!cache||cache.segs!==section.segs||cache.dur!==section.dur){
-  const seconds=[10000,15000].map(mark=>{
-   let a=0,b=section.dur;
-   for(let j=0;j<24;j++){const mid=(a+b)/2;if(nn(section,mid)<mark)a=mid;else b=mid}
-   return (a+b)/2;
-  });
-  cache={seconds,dur:section.dur,segs:section.segs};celTimes4.set(section,cache);
- }
- const baton=o.roadStart[4],relay=Number.isFinite(baton)&&!o.kuri?.[4]&&
-   Math.abs(baton-start-section.dur)<.2&&Math.abs(t.T-baton)<3.2;
- const stop=relay?null:cache.seconds.findIndex(q=>Math.abs(t.T-start-q)<3.2);
- if(!relay&&stop<0)return false;
- const elapsed=relay?t.T-baton:t.T-start-cache.seconds[stop];
- const kind=relay?'relay':'water', film=window.EkidenCels,at=film.plan[kind].at;
+ const event=closeUpAt(t);
+ if(!event)return false;
+ const {kind,leg}=event,relay=kind==='relay',elapsed=t.T-event.at;
+ const film=window.EkidenCels,at=film.plan[kind].at;
+ const team=t.M.own;
+ const who=team.splits?.[leg-1]?.name;
+ const look=who&&window.TasukiForm?.athlete?.({name:who,k:leg-1,d:t.M.C.start[leg-1]+1,team,p:team.secs[leg-1]?.p||{}},t.M.C);
+ film.uniform(team,look);
  if(window.TV3D?.getCam?.()==='orb'&&elapsed<at[0]){
   const angle=(window.TV3D.orb?.()?.a||0)*180/Math.PI;
   film.prepare?.(kind,angle,0);
@@ -985,7 +988,7 @@ function showPair4(t){
   }else film.draw(g,w,vh,kind,elapsed);
   const size=Math.max(13,Math.min(22,21*s));
   g.font="bold "+size+"px sans-serif";g.textBaseline="middle";g.textAlign="left";
-  const name=relay?"4区 → 5区　小田原中継所":"4区　"+(stop?15:10)+"km　給水";
+  const name=relay?leg+"区 → "+(leg+1)+"区　"+(leg===4&&/箱根/.test(t.M.C.title)?"小田原中継所":"襷渡し"):leg+"区　"+event.km+"km　給水";
   g.fillStyle="#10263bef";g.fillRect(8,8,g.measureText(name).width+size*1.5,size*1.9);
   g.fillStyle="#f3c46c";g.fillRect(8,8,4,size*1.9);
   g.fillStyle="#fff";g.fillText(name,8+size*.8,8+size*.95);
