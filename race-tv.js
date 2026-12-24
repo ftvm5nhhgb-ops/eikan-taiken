@@ -929,7 +929,7 @@ function exchangeRate(t,dt,rate){
  return Math.min(rate,Math.max(rate>5?1.65:1,(next.at-2.45-t.T)/dt));
 }
 // Illustrated pair close-ups in the leg four broadcast. No simulation state is
-// written by the renderer. Other legs, user-controlled runs and manual orbit
+// written by the renderer. Other legs and user-controlled runs
 // keep their original cameras. Use the previous cuts if assets are unavailable.
 const celRoot4=new URL('pair-cels/',document.currentScript?.src||document.baseURI);
 const celTimes4=new WeakMap();
@@ -945,9 +945,9 @@ function showPair4(t){
   celLoading4=true;
   const script=document.createElement("script");
   script.onload=()=>window.EkidenCels?.ready.then(ok=>{celReady4=ok});
-  script.src=new URL("cels.js",celRoot4).href;document.head.appendChild(script)
+  script.src=new URL("cels.js?v=orbit3",celRoot4).href;document.head.appendChild(script)
  }
- if(!celReady4||!t.W||!t.H||window.TV3D?.getCam?.()==="orb")return false;
+ if(!celReady4||!t.W||!t.H)return false;
  let cache=celTimes4.get(section);
  if(!cache||cache.segs!==section.segs||cache.dur!==section.dur){
   const seconds=[10000,15000].map(mark=>{
@@ -973,7 +973,12 @@ function showPair4(t){
   g.globalAlpha=Math.min(1,(elapsed-at[0])/.10,(at[at.length-1]-elapsed)/.10);
   const vh=Math.min(h,w*.8),y=(h-vh)/2;
   g.translate(0,y);
-  film.draw(g,w,vh,kind,elapsed);
+  const camera=window.TV3D?.getCam?.()==='orb' && window.TV3D.orb?.();
+  if(camera&&film.orbit){
+   const raise=Math.min(.33,Math.max(-.075,(camera.e??.13)-.13));
+   const zoom=Math.min(1.18,Math.max(.8,Math.pow(9/(camera.r||9),.22)));
+   film.orbit(g,w,vh,kind,elapsed,(camera.a||0)*180/Math.PI,raise,zoom);
+  }else film.draw(g,w,vh,kind,elapsed);
   const size=Math.max(13,Math.min(22,21*s));
   g.font="bold "+size+"px sans-serif";g.textBaseline="middle";g.textAlign="left";
   const name=relay?"4区 → 5区　小田原中継所":"4区　"+(stop?15:10)+"km　給水";
