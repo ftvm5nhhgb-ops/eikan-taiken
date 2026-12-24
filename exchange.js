@@ -273,56 +273,20 @@ function relayTrack(t){
  const camera=-178*t+75*(1-ramp(t,-2.18,-.56))-192*after*after;
  return {a,b,camera}
 }
-const footPath=[
- [38,73,52,141,0],[33,75,31,139,0],[24,77,10,137,0],[14,80,-11,135,6],
- [2,81,-32,128,25],[-13,82,-53,121,45],[-23,79,-72,107,62],[-24,77,-81,87,78],
- [-15,75,-76,69,94],[0,72,-58,60,101],[18,64,-37,63,95],[36,55,-14,73,85],
- [49,46,9,92,63],[52,47,34,112,40],[48,55,55,120,12],[43,66,64,131,-6]];
-function gait(q){
- const i=Math.floor(q),f=q-i;
- return footPath[i&15].map((x,j)=>mix(x,footPath[(i+1)&15][j],f))
-}
-function strideHeight(q){
- const h=[0,2,4,4,2,0,-4,-3],i=Math.floor(q);
- return mix(h[i&7],h[(i+1)&7],q-i)
-}
-function strideLeg(g,src,x,y,p){
- const [u,v,a,b,r]=p;
- S.bone(g,src,'M143 208Q147 197 160 206L175 273L166 282L160 280L136 228Z',150,208,166,276,x+u,y+v,x+a,y+b);
- S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,x+a,y+b,r*Math.PI/180);
- S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,x,y+22,x+u,y+v);
-}
-// The loaded foot points down-course. The other knee opens toward the
-// approaching teammate and tracks over the toes until the first push.
-function setLegs(g,k,x,y,q,t,b,launch){
- const src=paint(k,'r',0),turn=ramp(t,-.74,-.30);
- const shift=1-turn;
- for(const far of [true,false]){
-  const hip=(far?-6:9)*shift;
-  const ax=(far?-29:34)-(b+48.72),ay=154-y-(far?1:0)*shift;
-  const dx=ax-hip,dy=ay-22,len=Math.hypot(dx,dy);
-  const flex=Math.sqrt(Math.max(0,60*60-len*len*.25));
-  const projected=far?1-1.16*(1-ramp(t,-.64,-.305)):1-.49*shift;
-  const ready=[(hip+ax)/2+dy/len*flex*projected,22+dy*.5-dx/len*flex*projected,ax,ay,far?7:0];
-  const p=gait(q+(far?8:0)).map((v,i)=>mix(ready[i],v,far?launch:ramp(launch,.25,1)));
-  const [u,v,a,h,r]=p;
-  S.bone(g,src,'M143 208Q147 197 160 206L175 273L166 282L160 280L136 228Z',150,208,166,276,x+u,y+v,x+a,y+h);
-  if(far&&turn<.59){
-   const shoe=paint(k,'f',0);
-   S.pivot(g,shoe,'M36 271H61V300H36Z',50,274,x+a,y+h,.1,.95);
-  }else S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,x+a,y+h,r*Math.PI/180);
-  S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,x+hip,y+22-11*shift,x+u,y+v)
+// The TV side shot and the free camera share the same joint solver.
+function lowerProfile(g,k,x,ground,q,load,travel,start){
+ const pose=pelvisMotion(q,load,travel),p=[0,pose.y,pose.sway],legs=[];
+ const project=P=>[x+P[0],ground+P[1]-156,P[2],1];
+ for(const side of [-1,1]){
+  const {hip,knee,toe,pitch:r}=legsAt(p,q,side,load,travel,start,pose);
+  const L=project(hip),K=project(knee),T=project(toe);
+  if(toe[1]>119)shadow(g,T[0]+10,ground,.42*clamp((toe[1]-119)/15));
+  inkLeg(g,k,L,K,T,side,Math.PI*.5,false,side<0);
+  at(g,T[0],T[1],()=>sneaker(g,k,false,Math.PI*.5-load*(side>0?.36:.04),r));
+  legs.push({x:hip[0],y:hip[1]-pose.y,side,near:side>0,
+   u:Math.atan2(L[0]-K[0],K[1]-L[1]),len:Math.hypot(K[0]-L[0],K[1]-L[1])})
  }
- if(turn<.60){
-  at(g,x,y,()=>{g.scale(1.08,1.09);g.translate(-56,-135);cut(g,paint(k,'f',0),'M32 132H79L84 155L62 164L30 155Z')})
- }else pelvis(g,paint(k,'r',4),x,y,-.055*Math.cos(q*Math.PI/8))
-}
-
-function feet(g,k,x,y,q){
- const src=paint(k,'r',0);
- strideLeg(g,src,x,y,gait(q+8));
- strideLeg(g,src,x,y,gait(q));
- pelvis(g,paint(k,'r',4),x,y,-.055*Math.cos(q*Math.PI/8))
+ at(g,x,ground+pose.y-156,()=>runningKit(g,k,false,Math.PI*.5-pose.yaw,pose,legs))
 }
 // A folded strip, not a rigid hoop. The tail lags as the new grip rises.
 function cloth(g,k,x,y,t,wave){
@@ -341,13 +305,6 @@ function cloth(g,k,x,y,t,wave){
  strip('M'+(x-2)+' '+(y+1)+' Q'+(x-9)+' '+(y+12)+' '+(X+5)+' '+(Y-9)+' Q'+(X-8)+' '+Y+' '+(X+4)+' '+Y,.74);
  strip('M'+(X+4)+' '+Y+' C'+(X+19)+' '+(Y+1)+' '+(x-2)+' '+(y+23)+' '+(x+1)+' '+y,1.13);
  g.restore()
-}
-function pelvis(g,c,x,y,r){
- g.save();g.translate(x,y+12);g.rotate(r);g.translate(-114,-147);
- // Fill the exposed back of the waistband when the singlet rolls.
- g.drawImage(c,107,140,14,12,98,129,31,25);
- cut(g,c,'M94 142L103 126L132 123L137 161L124 166L120 164L118 172Q102 179 90 171Z');
- g.restore();
 }
 // Counter-swing about the far shoulder. Its upper arm stays rooted
 // behind the chest even as the runner folds over after release.
@@ -469,9 +426,10 @@ function renderRelay(g,k,t,s,next,width){
  if(t>=.9){don(g,next,t,s,width);return}
  const {a,b,camera}=relayTrack(t);
  const ax=-86+a+camera,bx=86+b+camera;
- const qa=6.3+a/21,qb=1+b/21,wa=Math.cos(qa*Math.PI/8),wb=Math.cos(qb*Math.PI/8);
- const load=ramp(t,-1.25,-.68)*(1-ramp(t,-.60,-.09)),launch=ramp(t,-.49,-.025);
- const ay=42+strideHeight(qa),by=13+strideHeight(qb)+10*(1-launch)+16*load;
+ const qa=1.54+a/21,qb=14.38+b/21,wa=Math.cos((6.3+a/21)*Math.PI/8);
+ const load=ramp(t,-1.25,-.68)*(1-ramp(t,-.60,-.09));
+ const waitingLoad=1-ramp(t,-.65,-.2);
+ const ay=46+pelvisMotion(qa,0,0).y,by=17+pelvisMotion(qb,waitingLoad,b+48.72).y;
  const reach=ramp(t,-.83,-.045),letgo=ramp(t,.035,.38),pull=ramp(t,.035,.62);
  const offer=reach*(1-letgo),tired=ramp(t,.1,.88);
  const turn=ramp(t,-.53,-.17),drive=ramp(t,-.45,.08)*(1-ramp(t,.28,.89));
@@ -479,7 +437,7 @@ function renderRelay(g,k,t,s,next,width){
  shadow(g,ax,202,1);shadow(g,bx,173,1);
  // Incoming runner. The arm is carried in front of the chest, then
  // extends from the elbow. The free arm takes the next swing on release.
- feet(g,k,ax,ay,qa);
+ lowerProfile(g,k,ax,202,qa,0,0,false);
  const pitch=.032*wa+.055*offer+.21*tired-.045*(1-reach);
  const give=spine(ax,ay,pitch);
  const carry=(1-wa)*.5;
@@ -494,10 +452,10 @@ function renderRelay(g,k,t,s,next,width){
  const elbowX=gx+44*Math.cos(u),elbowY=gy+44*Math.sin(u);
  const ux=elbowX+49*Math.cos(v),uy=elbowY+49*Math.sin(v);
  // Outgoing runner has started his turn before the incoming hand arrives.
- if(t<0)setLegs(g,next,bx,by,qb,t,b,launch);else feet(g,next,bx,by,qb);
+ lowerProfile(g,next,bx,173,qb,waitingLoad,b+48.72,true);
  const ready=ramp(t,-.69,-.385);
  const [sx,sy]=t<-.43?waiting(g,next,t,bx,by,load):
-  receive(g,next,t+.33,(qb-1)/26,bx,by,turn,load,drive);
+  receive(g,next,t+.33,(qb-14.38)/26,bx,by,turn,load,drive);
  const grasp=ramp(t,-.12,-.016)*(1-ramp(t,.035,.16));
  const outX=bx-63+113*pull+25*wait-9*load+13*ramp(t,-.52,-.22)*(1-ramp(t,-.22,0));
  const outY=by-10+9*ramp(t,-.34,-.08)*(1-ramp(t,.045,.32))+7*wait-24*pull+13*Math.sin(pull*Math.PI);
@@ -844,22 +802,53 @@ function ik(a,b,pole,r,s){
  const height=Math.sqrt(Math.max(0,r*r-along*along))/(Math.hypot(...axis)||1);
  return v.map((x,i)=>a[i]+x*along/len+axis[i]*height)
 }
+// Relative ankle path over a two-step cycle. During stance the road
+// coordinate, then the ball of the foot, stays fixed as the hips advance.
 const track=[
- [48,126,-8],[31,136,0],[10,136,0],[-11,136,0],[-32,132,11],[-53,117,30],
- [-70,94,57],[-78,74,76],[-70,61,94],[-53,55,100],[-32,59,89],[-11,67,74],
- [9,82,54],[29,99,33],[46,109,12],[55,118,-4]
+ [47,127,-6],[30,137,0],[9,137,0],[-12,137,0],[-29,132,10],[-43,126,29],
+ [-64,113,51],[-80,94,68],[-79,77,83],[-63,63,96],[-42,61,91],[-21,68,76],
+ [3,80,60],[28,97,38],[46,110,18],[54,120,1]
 ];
 function footAt(q){
- const i=Math.floor(q),h=q-i;
+ const i=Math.floor(q),h=q-i,phase=(i&15)+h;
  const [a,b,c,d]=[-1,0,1,2].map(j=>track[(i+j)&15]);
- return b.map((v,k)=>v+.5*h*(c[k]-a[k]+h*(2*a[k]-5*v+4*c[k]-d[k]+h*(3*(v-c[k])+d[k]-a[k]))))
+ const path=b.map((v,k)=>v+.5*h*(c[k]-a[k]+h*(2*a[k]-5*v+4*c[k]-d[k]+h*(3*(v-c[k])+d[k]-a[k]))));
+ if(phase>=1&&phase<=3)return [51-21*phase,137,0];
+ if(phase>3&&phase<6){
+  const r=path[2]*degree,w=1-ramp(phase,5,6);
+  path[0]=mix(path[0],51-21*phase+26*(1-Math.cos(r))+19*Math.sin(r),w);
+  path[1]=mix(path[1],156-26*Math.sin(r)-19*Math.cos(r),w)
+ }
+ return path
 }
-function legsAt(p,q,side,load,travel){
+function pelvisMotion(q,load,travel){
+ const a=(q-2.5)*Math.PI/8;
+ const rise=-1.9+4.35*Math.cos(2*a)+3.6*ramp(travel,5,26)*(1-ramp(travel,39,64));
+ const push=load*load;
+ return {y:mix(rise,1+4*ramp(travel,0,5),push),
+  sway:2.2*Math.cos(a)*(1-load)-3*load,
+  roll:.076*Math.cos(a)*(1-load)+.056*load,
+  yaw:-.235*Math.cos(a+.67)*(1-load)+.36*load}
+}
+function legsAt(p,q,side,load,travel,start,motion){
  const [x,y,r]=footAt(q+(side>0?0:8));
- const hip=offset(p,0,13,side*10);
- const toe=[p[0]+mix(x,side*30-travel,load),mix(Math.min(136,y),136,load),p[2]+side*(10+load*7)];
- const knee=ik(hip,toe,[1,0,side*(.07+load*.32)],64,67);
- return {hip,knee,toe,pitch:r*degree*(1-load)}
+ const hip=offset(p,-side*11.4*Math.sin(motion.yaw),13-side*11.4*motion.roll,side*11.4*Math.cos(motion.yaw));
+ const toe=[p[0]+x,y,p[2]-motion.sway+side*8.25];
+ let pitch=r*degree;
+ if(start){
+  // The outgoing athlete pushes off the forward foot. The trailing
+  // knee leaves first, before he settles into his normal cadence.
+  const front=side<0;
+  const step=front?ramp(travel,53,112):ramp(travel,1,58);
+  const angle=front?.66*ramp(travel,34,72):.80*ramp(travel,0,32);
+  const planted=(front?15:-36)-travel+26*(1-Math.cos(angle))+19*Math.sin(angle);
+  toe[0]=mix(p[0]+planted,toe[0],step);
+  toe[1]=mix(156-26*Math.sin(angle)-19*Math.cos(angle),toe[1],step);
+  toe[2]+=side*(1-step)*7;
+  pitch=mix(angle,pitch,step)
+ }
+ const knee=ik(hip,toe,[1,0,side*.045+load*.31],64,67);
+ return {hip,knee,toe,pitch}
 }
 // The five ink drawings have different lean and crown offsets. Register
 // their waist, neck and head to one spine before blending adjacent views.
@@ -896,7 +885,8 @@ function inkTorso(g,kit,crew,worn,angle,neck,crown){
    b.drawImage(img,0,0,img.width,start,-hx,-start,img.width,start);
    b.restore()
   }else{
-   const sections=[[start,70,cutY-1,69,surf-flip*(hx-hip)*width,dx],[70,137,69,137,dx,0]];
+   const tuck=flip*({r:-3.5,n:1,d:-2.5,f:0,b:0,w:0,u:-2,v:0}[tag]||0);
+   const sections=[[start,70,cutY-1,69,surf-flip*(hx-hip)*width,dx],[70,137,69,137,dx,tuck]];
    for(const [y,end,top,last,x0,x1] of sections){
     b.save();b.translate(x0,top);b.transform(flip*scale,0,(x1-x0)/(end-y),(last-top)/(end-y),0,0);
     b.drawImage(img,0,y,img.width,end-y,-hip,0,img.width,end-y);b.restore()
@@ -917,74 +907,157 @@ function inkTorso(g,kit,crew,worn,angle,neck,crown){
   b.strokeStyle='#536282';b.lineWidth=.83;b.beginPath();b.moveTo(-12,1);
   b.quadraticCurveTo(0,9,12,1);b.stroke();b.restore();
  }
+ // Taper the bottom edge to the moving waistband across all cel widths.
+ b.save();b.globalCompositeOperation='destination-in';
+ const waist=21.7-2.8*Math.abs(Math.sin(angle));
+ b.fillStyle='#000';b.beginPath();b.moveTo(-67,-10);b.lineTo(67,-10);b.lineTo(67,98);
+ b.lineTo(waist+5,111);b.quadraticCurveTo(waist,125,waist,142);
+ b.lineTo(-waist,142);b.quadraticCurveTo(-waist,125,-waist-5,111);
+ b.lineTo(-67,98);b.closePath();b.fill();b.restore();
  stamp(main,true);
  b.restore();g.drawImage(board,-64,-145,128,160)
 }
-function trackSuit(g,L,K,T,side,sn){
- // One stitched seam continues around the knee, even when foreshortened.
- const f=L[3];
- g.save();g.lineJoin=g.lineCap='round';
- const path=(p,q,width,color,shift=0)=>{
-  g.lineWidth=width*f;g.strokeStyle=color;g.beginPath();
-  g.moveTo(p[0]+shift,p[1]);g.lineTo(q[0]+shift,q[1]);g.stroke()
- };
- for(const [p,q,b] of [[L,K,21],[K,T,16]]){
-  const x=p[0],y=p[1],dx=q[0]-x,dy=q[1]-y,l=Math.hypot(dx,dy)||1;
-  const a=g.createLinearGradient(x-dy/l*10,y+dx/l*10,x+dy/l*11,y-dx/l*11);
-  for(const [v,col] of [[0,'#1a2039'],[.18,'#31395b'],[.52,'#404866'],[.88,'#2e3857'],[1,'#272941']])a.addColorStop(v,col);
-  path(p,q,b+1.3,'#24273c');path(p,q,b,a)
+// A thigh and calf share a continuous silhouette. Reuse the atlas for
+// the fabric and skin tones without exposing a rectangular sprite edge.
+function inkLeg(g,k,L,K,T,side,angle,crew,far){
+ const f=L[3],dx=(K[0]-L[0])/f,dy=(K[1]-L[1])/f;
+ const sx=(T[0]-K[0])/f,sy=(T[1]-K[1])/f;
+ const a=Math.max(1,Math.hypot(dx,dy)),b=Math.max(1,Math.hypot(sx,sy));
+ const u=Math.atan2(-dx,dy),v=Math.atan2(-sx,sy);
+ const cs=Math.cos(angle),sn=Math.sin(angle);
+ const bulk=Math.abs(sn),radius=crew?9.4:7.4,w=crew?13:11.9;
+ const cuff=crew?7.6:5.08;
+ const thigh=new Path2D(),leg=new Path2D();
+ thigh.moveTo(-w,0);
+ thigh.bezierCurveTo(-w-1,.41*a,-radius-.9,.73*a,-radius,a);
+ thigh.bezierCurveTo(-radius,a+radius*1.29,radius,a+radius*1.38,radius,a);
+ thigh.bezierCurveTo(radius+.38,.77*a,w+1.9,.59*a,w,0);
+ thigh.quadraticCurveTo(0,-12,-w,0);thigh.closePath();
+ leg.moveTo(-radius,0);
+ leg.bezierCurveTo(-radius-.1,b*.12,-10.2-1.8*bulk,b*.22,-8.65,b*.43);
+ leg.bezierCurveTo(-7.4,b*.62,-cuff+.4,b*.91,-cuff,b+2);
+ leg.quadraticCurveTo(.1,b+4,cuff,b+2);
+ leg.bezierCurveTo(cuff-.3,b*.65,radius+.25,b*.49,radius,b*.29);
+ leg.quadraticCurveTo(radius-.55,b*.14,radius,0);
+ leg.bezierCurveTo(radius,-radius*1.27,-radius,-radius*1.27,-radius,0);leg.closePath();
+ const reflect=sn<0?-1:1;
+ const segment=(x,y,theta,fn)=>{g.save();g.translate(x,y);g.rotate(theta);g.scale(reflect,1);fn();g.restore()};
+ const upper=fn=>segment(0,0,u,fn),lower=fn=>segment(dx,dy,v,fn);
+ g.save();g.translate(L[0],L[1]);g.scale(f,f);g.lineJoin=g.lineCap='round';
+ g.strokeStyle=crew?'#18253c':'#86593ebf';g.lineWidth=1.2;
+ upper(()=>g.stroke(thigh));lower(()=>g.stroke(leg));
+ function fill(path,rad,len,t){
+  const grad=g.createLinearGradient(-rad,0,rad*.92,1);
+  const shades=crew?['#222b48','#2f3b5c','#3e4e72','#344568','#253351']:['#c58f6c','#e0b58f','#f3d0a7','#f6d7b1','#ddb089'];
+  if(reflect<0)shades.reverse();
+  shades.forEach((val,i)=>grad.addColorStop([0,.22,.58,.8,1][i],val));
+  g.fillStyle=grad;g.fill(path);
+  g.save();g.clip(path);
+  if(!crew){
+   g.globalAlpha=.17;const src=paint(k,'r',0);
+   if(t)g.drawImage(src,129,178,11,23,-rad,-1,2*rad,len+2);
+   else g.drawImage(src,149,223,11,29,-rad,-1,2*rad,len+2);
+   g.globalAlpha=1
+  }
+  g.fillStyle=crew?'#10182b4c':'#aa694528';g.beginPath();g.moveTo(-rad,-2);
+  g.quadraticCurveTo(.8*rad,.24*len,-rad*.54,.72*len);
+  g.lineTo(-rad*.66,len);g.lineTo(-rad-4,len);g.lineTo(-rad-4,-2);g.fill();
+  if(far){g.fillStyle=crew?'#0e142621':'#803f2d18';g.fill(path)}
+  g.restore()
  }
- jointFill(g,K[0],K[1],10*f,true);
- const seam=-side*Math.sqrt(Math.max(0,1-sn*sn))*5*f;
- g.lineWidth=2.6*f;g.strokeStyle='#dadbe4';g.beginPath();g.moveTo(L[0]+seam,L[1]-2);
- g.lineTo(K[0]+seam,K[1]);g.lineTo(T[0]+seam,T[1]-4*f);g.stroke();
- g.restore()
-}
-function jointFill(g,x,y,r,crew){
- g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=crew?'#293654':'#dfb990';g.fill()
+ const calfBehind=T[2]<K[2];
+ if(calfBehind)lower(()=>fill(leg,9.5,b,false));
+ upper(()=>fill(thigh,w,a,true));
+ if(!calfBehind)lower(()=>fill(leg,9.5,b,false));
+ // Feather the two washes at the knee rather than stamping a joint.
+ const blend=g.createRadialGradient(dx,dy,0,dx,dy,radius*1.35);
+ const tone=crew?(far?'#2c3855':'#364361'):(far?'#dcb38e':'#efcba3');
+ blend.addColorStop(0,tone);blend.addColorStop(.48,tone+'ea');blend.addColorStop(1,tone+'00');
+ const mask=new Path2D();
+ for(const [X,Y,r,path] of [[0,0,u,thigh],[dx,dy,v,leg]])
+  mask.addPath(path,new DOMMatrix([reflect*Math.cos(r),reflect*Math.sin(r),-Math.sin(r),Math.cos(r),X,Y]));
+ g.save();g.clip(mask);g.fillStyle=blend;g.fillRect(dx-15,dy-15,30,30);
+ if(crew){
+  const z=-side*cs*7;
+  g.beginPath();g.moveTo(z,0);g.lineTo(dx*.8+z,dy*.8);
+  g.quadraticCurveTo(dx+z,dy,dx+.18*sx+z*.9,dy+.18*sy);g.lineTo(dx+sx+z*.71,dy+sy-3);
+  g.lineWidth=2.25;g.strokeStyle='#cdd4de';g.stroke();
+  g.fillStyle='#1720427d';g.beginPath();g.moveTo(dx-9,dy-4);g.lineTo(dx+5,dy+1);g.lineTo(dx-9,dy);g.fill()
+ }else{
+  g.translate(dx,dy);g.rotate((u+v)*.5);g.scale(reflect,1);
+  const bend=Math.abs(Math.sin((u-v)*.5));
+  g.fillStyle='#a4654225';g.beginPath();g.moveTo(-9,-3);
+  g.quadraticCurveTo(-3,1,1,3);g.quadraticCurveTo(-4,1,-8,4+2*bend);g.fill();
+  g.fillStyle='#fff1cf28';g.beginPath();g.ellipse(sn*sn*3.2,-.7,2.8,1.8,-.28,0,Math.PI*2);g.fill()
+ }
+ g.restore();g.restore()
 }
 function sneaker(g,k,crew,az,pitch){
  const sin=Math.sin(az),cos=Math.cos(az),sx=Math.abs(sin),sign=sin<0?-1:1;
  const side=paint(k,crew?'u':'r',0);
- const front=1-ramp(sx,.2,.6);
+ const front=1-ramp(sx,.26,.52);
  if(front>0){
   const rear=cos<0,src=paint(crew?{...k,key:k.key+'staff',art:null}:k,rear?'b':'f',0);
-  g.save();g.translate(10*sin,0);g.rotate(sign*pitch*sx);
-  g.scale(1+sx*.48,1+.38*Math.abs(Math.sin(pitch)));
+  g.save();g.translate(8*sin,0);g.rotate(sign*pitch*sx);
+  g.scale(1+sx*.48,.91+.35*Math.abs(Math.sin(pitch)));
   g.globalAlpha=front>.5?1:front;
   S.pivot(g,src,rear?'M29 274H54V300H26Z':'M37 272H65V300H36Z',rear?44:50,rear?275:274,0,0);
   g.restore()
  }
  if(front<1){
-  g.save();g.scale(sign*Math.max(.48,sx),1);g.rotate(pitch);
+  g.save();g.scale(sign*Math.max(.48,sx),1);g.rotate(pitch);g.scale(.94,1);
   g.globalAlpha=Math.min(1,1.5*(1-front));
   S.pivot(g,side,'M152 275Q164 281 174 273L214 263V300H149Z',crew?165:166,crew?279:276,0,0);
   g.restore()
  }
 }
-function shorts(g,k,crew,angle,wave){
- const sn=Math.abs(Math.sin(angle)),w=1-.18*sn;
- g.save();g.scale(w,1);
- const c=paint(k,crew?'w':'f',0);
- g.fillStyle=crew?'#25324f':'rgb('+k.shorts.join(',')+')';
- const path=new Path2D('M-21 -4Q0 -1 21 -4Q23 6 27 19Q21 25 6 27L0 24L-3 28Q-20 28 -26 22Q-26 10 -21 -4Z');
- g.fill(path);
- g.clip(path);
- g.drawImage(c,crew?23:35,crew?153:136,crew?45:42,crew?32:17,-26,-3,52,34);
- const shade=g.createLinearGradient(-24,4,24,17);
- for(const [x,v] of [[0,"#35112644"],[.42,"#fff6d510"],[.72,"#260a1d11"],[1,"#240e2938"]])shade.addColorStop(x,v);
- g.fillStyle=shade;g.fillRect(-28,-5,56,38);
- g.fillStyle="#28112635";g.fill(new Path2D("M-24 -4H24L22 1Q6 4 -21 0ZM-26 18Q-23 23 -5 26L-10 18L-3 24L0 13L3 24L12 18L8 25Q23 22 27 17L26 30H-28Z"));
- const edge=22*Math.cos(angle);if(crew){g.restore();return}
- g.strokeStyle='rgba(25,18,39,.32)';g.lineWidth=5;
- for(const sign of [-1,1]){
-  if(sign*Math.sin(angle)<-.04)continue;
-  g.beginPath();g.moveTo(sign*edge,-2);g.quadraticCurveTo(sign*(edge-1)-3*sn,12,sign*edge+Math.sin(angle)*(6+7*wave*sign),29);g.stroke();
-  g.strokeStyle='#e5e5dd';g.lineWidth=3.5;g.stroke()
+function runningKit(g,k,crew,angle,motion,legs){
+ const sn=Math.sin(angle),cs=Math.cos(angle),profile=Math.abs(sn);
+ const w=21.4-2.6*profile,roll=motion.roll*cs-.05*sn;
+ const base=crew?[43,57,88]:k.shorts;
+ const col=(b,a=1)=>'rgba('+base.map(t=>Math.min(255,Math.round(t*b))).join(',')+','+a+')';
+ g.save();g.lineCap=g.lineJoin='round';
+ g.fillStyle=col(.91);g.beginPath();
+ g.moveTo(-w,-3);g.lineTo(w,-3);g.quadraticCurveTo(w+2,9,w-2,15);
+ g.quadraticCurveTo(0,24,-w+2,15);g.quadraticCurveTo(-w-2,9,-w,-3);g.fill();
+ for(const {x,y,u,len,side} of legs){
+  const v=crew?13.3:13.1+profile*1.55,hem=Math.min(len*.5,crew?10:18.2-1.9*profile);
+  const edge=-side*cs,cu=Math.cos(u),su=Math.sin(u);
+  const at=(a,b)=>[x+a*cu-b*su,y+a*su+b*cu];
+  const l=at(-v,hem-2.9),r=at(v,hem-1.9);
+  const span=w*(.51+profile*.44),center=edge*(w-span);
+  const left=center-span,right=center+span;
+  const outline=new Path2D();
+  outline.moveTo(left,0);
+  outline.bezierCurveTo(left-1,7,...at(-v-.75,hem*.42),...l);
+  outline.quadraticCurveTo(...at(-.9,hem+3.8),...r);
+  outline.bezierCurveTo(...at(v+.2,hem*.39),right+1.1,6,right,0);outline.closePath();
+  const fabric=g.createLinearGradient(...at(-v,2),...at(v,4));
+  const light=1-.13*clamp(-side*sn);
+  for(const [i,c] of [[0,.89],[.35,1.09],[.56,1.16],[.89,1.02],[1,.87]])fabric.addColorStop(i,col(light*c));
+  g.save();g.fillStyle=fabric;g.fill(outline);g.clip(outline);
+  if(!crew){
+   g.fillStyle='#32182a28';g.beginPath();g.moveTo(...l);g.lineTo(...at(-v,hem-7));
+   g.quadraticCurveTo(...at(-8,hem),...at(-1,hem-.4));g.lineTo(...at(-5,hem-10));
+   g.lineTo(...at(1.4,hem-1.2));g.lineTo(...at(v,hem-5));g.lineTo(...at(v,hem+4));g.lineTo(...at(-v,hem+5));g.fill();
+   g.strokeStyle='#32182a72';g.lineWidth=.88;g.beginPath();g.moveTo(...l);
+   g.quadraticCurveTo(...at(-.9,hem+3.1),...r);g.stroke()
+  }
+  if(profile<.24||side*sn>0){
+   const a=edge*(crew?7:10.6)+sn*(crew?0:2.4);
+   g.strokeStyle=crew?'#cdd4de':'#eee9e4';g.lineWidth=crew?2.25:3.35;
+   g.beginPath();g.moveTo(edge*(crew?18.2:19.8)+sn*1.6,-1);
+   g.quadraticCurveTo(...at(a-2*sn,hem*.39),...at(a,hem+2));g.stroke()
+  }
+  g.restore()
  }
- g.restore()
+ g.rotate(roll);
+ const belt=g.createLinearGradient(0,-4,0,9);
+ belt.addColorStop(0,col(.69));belt.addColorStop(.36,col(.89));belt.addColorStop(.48,col(1));belt.addColorStop(1,col(1.05,0));
+ g.beginPath();g.moveTo(-w+1.3,-4);g.quadraticCurveTo(0,-1,w-1.3,-4);
+ g.quadraticCurveTo(w+.3,0,w+.85,9);g.lineTo(-w-.85,9);g.quadraticCurveTo(-w-.3,1,-w+1.3,-4);
+ g.fillStyle=belt;g.fill();g.restore()
 }
-
 // Place the road and both verges on a continuous circular strip. The
 // overlap is feathered on both sides, including the wrap at north.
 const panoramas=new Map();
@@ -1020,12 +1093,12 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
  const xA=water?230*s:198*t-75*(post*post-late*late);
  const xB=water?xA+38+42*(1-approach)-146*leave:137+relayTrack(Math.min(t,0)).b+174*post+100*(post*post-late*late);
  const zA=water?69:43,zB=water?-70-24*(1-approach)-48*leave:-42;
- const qA=1.54+xA/21,qB=water?7.1+(xB-38)/21:13.25+(xB-137)/21;
+ const qA=1.54+xA/21,qB=water?3.65+(xB-38)/21:14.38+(xB-137)/21;
  const depth=Math.abs(sn*(xA-xB)-c*(zA-zB));
  const e=cam.e+(.26-.36*cam.e)*(1-ramp(depth,12,97))*when;
  const focus=water?.5*(1-leave):.5+.5*ramp(t,.08,1.07)-.5*(1-ramp(t,-2.1,-1.1));
  const center=mix(xA,xB,focus),lane=mix(zA,zB,focus);
- const scale=Math.min(h/(422-32*when+120*Math.max(0,e-.14)),w/(478-103*when))*cam.zoom;
+ const scale=Math.min(h/(422-26*when+120*Math.max(0,e-.14)),w/(478-103*when))*cam.zoom;
  const W=w/scale,H=h/scale;
  g.save();g.scale(scale,scale);
  function project(p){
@@ -1066,8 +1139,8 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
  const layer=(depth,fn)=>layers.push({depth,fn});
  const wait=water?0:1-ramp(t,-.65,-.20);
  const worn=water||t>1.97;
- const bob=q=>-4+4*Math.cos((q-2)*Math.PI/4);
- const A=[xA,bob(qA),zA],B=[xB,mix(bob(qB),2+4*ramp(t,-1.4,-.67),wait),zB];
+ const first=pelvisMotion(qA,0,0),secondStep=pelvisMotion(qB,wait,water?0:xB-88.28);
+ const A=[xA,first.y,zA+first.sway],B=[xB,secondStep.y,zB+secondStep.sway];
  const sip=water?ramp(t,.63,1.09)*(1-ramp(t,1.78,2.3)):0;
  const lift=ramp(t,.77,1.45),drop=ramp(t,1.45,1.99);
  const turn=wait*2.05;
@@ -1101,34 +1174,36 @@ function roundScene(g,w,h,t,s,water,k,next,cam){
   shadow(g,foot[0],foot[1],foot[3]*(.69+.31*Math.abs(sn)));
   const wearing=water||second&&worn;
   const pitch=12+3*wave+when*(second?1:5)+load*3+(second?6*lift*(1-drop):0);
-  const yaw=rotation+.07*wave+(second&&!water?.205*when:0);
+  const yaw=rotation+.105*wave+(second&&!water?.205*when:0);
   const along=Math.cos(yaw),cross=Math.sin(yaw);
   const chest=offset(p,(pitch+1)*along,-72,(pitch+1)*cross);
   const neck=project(offset(p,pitch*1.2*along,-84,pitch*1.2*cross));
   const crown=project(offset(p,(pitch+10)*along,-112,(pitch+10)*cross));
-  const src=paint(kit,crew?'u':'r',0);
+  const travel=second&&!water?xB-88.28:0;
+  const motion=second?secondStep:first;
+  const parts=[];
   for(const side of [-1,1]){
-   const {hip,knee,toe,pitch:r}=legsAt(p,q,side,load,xB-88.28);
+   const {hip,knee,toe,pitch:r}=legsAt(p,q,side,load,travel,second&&!water,motion);
    const L=project(hip),K=project(knee),T=project(toe);
-   const shoe=project([toe[0],ground,toe[2]]);
-   if(toe[1]>118)shadow(g,shoe[0],shoe[1],.34*T[3]*clamp((toe[1]-118)/15));
-   // Slice the leg into independently depth-ordered knee, calf and shoe.
-   const base=Math.min(d+18,(L[2]+K[2])*.5);
-   if(crew)layer(base,()=>trackSuit(g,L,K,T,side,sn));
-   else layer((K[2]+T[2])*.5-.15,()=>{
-    jointFill(g,K[0],K[1],8.4*K[3],false);
-    S.bone(g,src,'M143 208Q147 197 160 206L175 277L166 284L160 280L136 228Z',150,208,166,276,K[0],K[1],T[0],T[1],(T[3]+K[3])*.5)
-   });
-   layer(crew?Math.max(base+1,T[2]):T[2],()=>at(g,T[0],T[1],()=>{
-    jointFill(g,0,0,crew?8:5.8,crew);sneaker(g,kit,crew,a,r)
-   },T[3]));
-   if(!crew)layer(base,()=>{
-    g.save();g.lineCap='round';g.strokeStyle=crew?'#2c3858':'#e4be96';g.lineWidth=f*(crew?23:18);
-    g.beginPath();g.moveTo(L[0],L[1]);g.lineTo(mix(L[0],K[0],.55),mix(L[1],K[1],.55));g.stroke();g.restore();
-    S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,L[0],L[1],K[0],K[1],f);
+   const sole=project([toe[0]+11,ground,toe[2]]);
+   if(toe[1]>119)shadow(g,sole[0],sole[1],.48*T[3]*clamp((toe[1]-119)/15));
+   const dist=.42*L[2]+.38*K[2]+.20*T[2];
+   parts.push({L,K,T,r,side,dist,x:(L[0]-px)/f,y:(L[1]-py)/f,
+    u:Math.atan2(L[0]-K[0],K[1]-L[1]),len:Math.hypot(K[0]-L[0],K[1]-L[1])/f})
+  }
+  parts.sort((l,r)=>l.dist-r.dist);
+  parts[1].near=true;
+  for(const leg of parts){
+   const {L,K,T,r,side,dist,near}=leg;
+   layer(d-2+(near?1:0),()=>{
+    const foot=()=>at(g,T[0],T[1],()=>sneaker(g,kit,crew,a-(side>0?.36:.04)*load,r),T[3]);
+    const hidden=T[2]<K[2]&&Math.hypot(K[0]-T[0],K[1]-T[1])<32*T[3];
+    if(hidden)foot();
+    inkLeg(g,kit,L,K,T,side,a,crew,!near);
+    if(!hidden)foot();
    })
   }
-  layer(d+24,()=>at(g,px,py,()=>shorts(g,kit,crew,a,wave),f));
+  layer(d+3,()=>at(g,px,py,()=>runningKit(g,kit,crew,a-motion.yaw,motion,parts),f));
   layer(d,()=>at(g,px,py,()=>inkTorso(g,kit,crew,wearing,a-rotation-(second&&!water?.17*when:-.12*when),(neck[0]-px)/f,(crown[0]-px)/f),f));
   for(const side of [-1,1]){
    const holds=side===sign;
