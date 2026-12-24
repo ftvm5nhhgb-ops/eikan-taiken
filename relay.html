@@ -22,12 +22,19 @@ footer{text-align:center;color:#b3c4d9;margin-top:17px;font-size:12px}
 button#contact{padding-inline:1px;white-space:nowrap;font-size:13px}#prev,#next{flex:0 0 39px;font-size:18px}
 @media(max-width:385px){.controls button{padding:7px 0;font-size:12px}.buttons{gap:4px}button#contact{font-size:12px}#prev,#next{flex-basis:30px}}
 @media(orientation:landscape) and (max-height:540px){canvas{height:calc(100dvh - 200px)}.caption{padding-top:4px}#angles{margin-top:4px}}
+#stage{position:relative}#stage canvas{touch-action:pan-y;cursor:ew-resize}#stage canvas:active{cursor:grabbing}
+#bearing{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:8px;border:1px solid #ffffff49;border-radius:18px;padding:5px 11px;color:white;background:#08172bcf;pointer-events:none;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+#bearing:before{content:"";width:12px;height:12px;border:1px solid #ffdc83;border-radius:50%;background:conic-gradient(from -32deg,#ffdc83 64deg,transparent 65deg);transform:rotate(var(--angle))}
+#cameras{margin-top:10px;gap:5px}#cameras button{min-height:38px;padding:5px 1px;font-size:13px;white-space:nowrap}
+#cameras #spin{flex:1.4}#cameras #leftCam,#cameras #rightCam{flex:.8;font-size:12px}
+@media(max-width:350px){.controls{padding-inline:7px}#cameras button{font-size:12px}}
+@media(orientation:landscape) and (max-height:540px){#cameras{margin-top:4px}canvas{height:calc(100dvh - 208px);min-height:130px}input{height:33px}}
 </style></head>
 <body><header><b>栄冠への襷</b><a href="./">体験版を遊ぶ ›</a></header>
 <nav class="buttons"><button id="run">走行</button><button id="water">給水</button><button id="relay">襷渡し</button></nav>
-<section><canvas aria-label="駅伝の走行と受け渡しの再生画面"></canvas>
+<section><div id="stage"><canvas tabindex="0" aria-label="駅伝の走行と受け渡しの再生画面"></canvas><div id="bearing" hidden></div></div>
 <div class="caption"><small id="place"></small><span id="caption"></span></div>
-<div class="controls"><div id="angles" class="buttons" hidden></div><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
+<div class="controls"><div class="buttons" id="cameras" role="group" aria-label="カメラの向き" hidden><button id="camLive">中継</button><button id="camFree">360°</button><button id="leftCam" aria-label="左へ45度">−45°</button><button id="rightCam" aria-label="右へ45度">＋45°</button><button id="spin">自動回転</button></div><div id="angles" class="buttons" hidden></div><input type="range" min="-2400" max="3020" step="1" value="-2400" aria-label="再生位置">
 <div class="buttons"><button id="prev" aria-label="前のコマ">‹</button><button id="play">一時停止</button><button id="contact">受け渡し</button><button id="slow" aria-pressed="false">スロー</button><button id="next" aria-label="次のコマ">›</button></div></div></section>
 <footer>左右の矢印で1コマずつ確認できます。</footer>
 <script src="tv-sprites.js?v=1"></script><script>
@@ -128,7 +135,7 @@ function pose(v,F,n){
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
 })();
-</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=stance29"></script>
+</script><script src="stride.js?v=reach24"></script><script src="exchange.js?v=orbit30"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
 const views=['aF','n45f','aS','n45b','aB'],names=['正面','斜め前','横','斜め後','背面'];
@@ -207,18 +214,71 @@ function draw(){
  seek.value=stride?Math.floor(t):t;
 }
 function playing(b){run=b;$('#play').textContent=run?'一時停止':'▶ 再生'}
+let orbitMode=new URLSearchParams(location.search).get('orbit')==='1',yaw=45,spinning=false,drag=null;
+function refreshCamera(){
+ const i=Math.round(yaw/45)%8,headings=['正面','斜め前','真横','斜め後ろ','背面','斜め後ろ','真横','斜め前'];
+ $('#camLive').setAttribute('aria-pressed',!orbitMode);
+ $('#camFree').setAttribute('aria-pressed',orbitMode);
+ $('#spin').setAttribute('aria-pressed',spinning);
+ const hint=orbitMode?headings[i]+'　'+Math.round(yaw)%360+'°':'左右にスワイプ';
+ if($('#bearing').textContent!==hint)$('#bearing').textContent=hint;
+ $('#bearing').style.setProperty('--angle',yaw+'deg');
+}
+function camera(deg,auto=false){
+ if(opt.kind==='run')return;
+ orbitMode=deg!=null;
+ if(orbitMode)yaw=(deg%360+360)%360;
+ spinning=auto;
+ if(orbitMode)opt.azimuth=yaw;else delete opt.azimuth;
+ refreshCamera();draw()
+}
+$('#camLive').onclick=()=>camera(null);
+$('#camFree').onclick=()=>camera(yaw);
+$('#spin').onclick=()=>camera(yaw,!spinning);
+function rotateBy(n){camera((Math.round(yaw/45)+n)*45)}
+$('#leftCam').onclick=()=>rotateBy(-1);
+$('#rightCam').onclick=()=>rotateBy(1);
+cv.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||opt.kind==='run'||e.button!==0)return;
+ drag={x:e.clientX,y:e.clientY,id:e.pointerId,angle:yaw};
+ cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x;
+ if(!drag.moved&&Math.abs(dx)<4)return;
+ drag.moved=true;
+ camera(drag.angle+360*dx/cv.clientWidth);
+});
+for(const evt of ['lostpointercapture','pointercancel','pointerup'])cv.addEventListener(evt,e=>{if(e.pointerId===drag?.id)drag=null});
+cv.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();
+ const n=e.key==='ArrowRight'?1:-1;
+ if(opt.kind==='run')angle((view+n+5)%5);else rotateBy(n)
+};
+
 function choose(kind){
  const stride=kind==='run';
  opt={kind,leg:4,km:10,names:'片岡 颯太 → 田代 航',color:'#ef7bb3',uniform:['#ef7bb3','#ffffff','solid','#c65358'],appearance:sample,clean:true};
+ drag=null;spinning=false;
+ $('#cameras').hidden=stride;$('#bearing').hidden=stride;
+ cv.style.cursor=stride?'default':'ew-resize';
+ $('#stage canvas').setAttribute('aria-label',stride?'走行フォーム':'左右にスワイプしてカメラを回転');
+ $('footer').textContent=stride?'左右の矢印で1コマずつ確認できます。':'画面を左右にスワイプして視点を変更。受け渡しで瞬間停止。';
+ yaw=kind==='water'?0:45;
+ if(orbitMode&&!stride)opt.azimuth=yaw;
+ refreshCamera();
  seek.min=stride?0:-2400;seek.max=stride?15:3020;t=stride?0:-2400;
  $('#angles').hidden=!stride;$('#contact').hidden=stride;
  for(const id of ['run','water','relay'])$('#'+id).setAttribute('aria-pressed',id===kind);
  $('#place').textContent=stride?'走行フォーム':kind==='water'?'4区　10km地点':'4区 → 5区';
+ if(orbitMode&&!stride){t=0;playing(false);draw();return}
  playing(!matchMedia('(prefers-reduced-motion:reduce)').matches);draw()
 }
 $('#play').onclick=()=>playing(!run);
 $('#slow').onclick=()=>{$('#slow').setAttribute('aria-pressed',slow=!slow)};
-$('#contact').onclick=()=>{playing(false);t=0;draw()};
+$('#contact').onclick=()=>{playing(false);spinning=false;refreshCamera();t=0;draw()};
 seek.oninput=()=>{playing(false);t=+seek.value;draw()};
 function step(n){playing(false);t=opt.kind==='run'?(Math.floor(t)+n+16)%16:Math.max(-2400,Math.min(3020,t+n*1000/30));draw()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
@@ -230,8 +290,13 @@ names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=na
 angle(2);
 onhashchange=()=>choose(location.hash==='#water'?'water':location.hash==='#run'?'run':'relay');
 onresize=draw;
+window.addEventListener('load',()=>requestAnimationFrame(draw));
 onhashchange();
 function tick(now){
+ if(spinning&&!drag&&opt.kind!=='run'){
+  yaw=(yaw+.036*Math.min(60,(now-prev)||0))%360;opt.azimuth=yaw;
+  refreshCamera();if(!run)draw()
+ }
  if(run){
   const dt=Math.min((now-prev)||0,80)*(slow?.333:1);
   if(opt.kind==='run')t=(t+dt*.025)%16;

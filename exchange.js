@@ -1,4 +1,4 @@
-// Side camera for RaceTV. Use the actual race atlases; all clocks are in race seconds.
+// Broadcast and interactive cameras for RaceTV. Use the actual race atlases; all clocks are in race seconds.
 (()=>{
 'use strict';
 const BG=new Image(),C=document.currentScript;
@@ -18,7 +18,7 @@ const sheets={},cache=new Map();
 function warm(){
  const data=window.TV3D_DATA;
  if(!data||sheets.t)return;
- for(const [key,part] of [['t',data.TEX6.tasuki],['r',data.TEX4.aS],['w',data.TEX6.wF],['f',data.TEX6.aF],['b',data.TEX6.aB],['d',data.TEX6.n45f]]){
+ for(const [key,part] of [['t',data.TEX6.tasuki],['r',data.TEX4.aS],['w',data.TEX6.wF],['f',data.TEX6.aF],['b',data.TEX6.aB],['d',data.TEX6.n45f],['n',data.TEX6.n45b],['u',data.TEX6.wS],['v',data.TEX6.wB]]){
   sheets[key]=part.frames.map(src=>{const im=new Image();im.src=src;return im});
  }
 }
@@ -54,7 +54,7 @@ function stripe(p,x,y){
 }
 // Waist registration points for the 3 native frame sequences.
 const hips={t:[143,143,142,146,143,144,136,144,148,141,141,149,146,140,140,154],
- r:[114,115,114,116,115,115,113,117],w:Array(8).fill(47),b:Array(8).fill(51),f:Array(8).fill(56),d:Array(8).fill(97)};
+ r:[114,115,114,116,115,115,113,117],w:Array(8).fill(47),u:Array(8).fill(110),v:Array(8).fill(56),n:Array(8).fill(96),b:Array(8).fill(51),f:Array(8).fill(56),d:Array(8).fill(97)};
 
 function paint(k,tag,n){
  const id=k.key+tag+n;
@@ -65,7 +65,7 @@ function paint(k,tag,n){
  g.drawImage(src,0,0);
  // At this scale the additional hairstyle covers the original fringe and
  // doubles the crown. Keep the artist's silhouette, colour and race gear.
- if(k.art&&tag!=='w')window.TasukiForm.paint(c,tag==='b'?'aB':tag==='f'?'aF':tag==='d'?'n45f':'aS',n,{...k.art,cut:0},null);
+ if(k.art&&!'wuv'.includes(tag))window.TasukiForm.paint(c,tag==='b'?'aB':tag==='f'?'aF':tag==='d'?'n45f':tag==='n'?'n45b':'aS',n,{...k.art,cut:0},null);
  const image=g.getImageData(0,0,c.width,c.height),d=image.data;
  for(let a=0;a<d.length;a+=4){
   if(d[a+3]<9)continue;
@@ -98,9 +98,9 @@ function paint(k,tag,n){
   }
   if(r>110&&r-v>85&&r-b>80&&v<130&&b<105){col=k.sash;base=134}
   else if(b>r+12&&b>=v-6&&Math.max(r,v,b)<175){
-    if(tag==='w')base=78;
+    if('wuv'.includes(tag))base=78;
     const yn=(y-56)/88,xn=(x-hips[tag][n]+11)/39;
-    col=tag==='w'?(y<146?k.shirt.map((v,j)=>.10*v+[29,45,74][j]):[36,45,68]):
+    col='wuv'.includes(tag)?(y<146?k.shirt.map((v,j)=>.10*v+[29,45,74][j]):[36,45,68]):
       y>=135?k.shorts:stripe(k.pat,xn,yn)?k.trim:k.shirt;
   }
   if(!col)continue;
@@ -704,6 +704,309 @@ function sideScene(g,width,height,t,fx,fy){
  g.fillStyle='#f9f8e3c2';g.beginPath();g.moveTo(line-16,132);g.lineTo(line-6,132);g.lineTo(line-42,256);g.lineTo(line-59,256);g.fill();
 }
 
+// The TV orbit uses the course tangent as azimuth zero. A separate replay
+// camera never writes to the saved course camera or to the race clock.
+const tau=Math.PI*2, degree=Math.PI/180;
+function orbitCamera(opt){
+ if(Number.isFinite(opt.azimuth))return {a:opt.azimuth*degree,e:.13,zoom:opt.zoom||1};
+ if(opt.clean)return;
+ const tv=window.TV3D;
+ if(tv?.getCam?.()!=='orb')return;
+ const c=tv.orb?.();
+ if(c&&Number.isFinite(c.a))return {a:c.a,e:Math.max(.035,Math.min(.38,c.e||0)),zoom:Math.max(.8,Math.min(1.27,Math.pow(9/(c.r||9),.23)))};
+}
+const blend=(a,b,f)=>a.map((v,i)=>mix(v,b[i],f));
+const offset=(p,x,y,z)=>[p[0]+x,p[1]+y,p[2]+z];
+// For each of the five illustrated headings: sprite bank, registration
+// at the waist, shoulder centre, and the unbroken head-to-jersey contour.
+const inkViews=[
+ ['f','aF',56,0,'M22 0H86V45L65 47L68 51L81 55L78 76L77 114L81 137H32L36 104L32 57L46 50L47 44L22 39Z'],
+ ['d','n45f',96,8,'M80 0H148V48L125 51L117 59L130 70L123 90L120 107L120 137H74L83 104L82 84L75 68L89 57L103 54L94 45L81 40Z'],
+ ['r','aS',114,15,'M102 0H177V53L145 49L139 60L149 78L147 95L137 111L135 137H97L109 91L110 73L121 58L134 54L136 46L107 38Z'],
+ ['n','n45b',96,20,'M87 0H157V56L137 61L133 67L129 90L114 120L112 138H78L90 106L94 83L97 68L109 61L117 55L113 42L90 40Z'],
+ ['b','aB',51,0,'M24 0H79V43L61 46L74 53L76 68L72 101L78 138H24L31 106L27 55L42 48L39 43L24 42Z']
+];
+const staffViews=[
+ ['w','wF',47,0,'M17 0H77V45L62 49L80 59L74 86L79 141H18L24 90L16 59L38 48L21 44Z'],
+ ['u','wS',110,13,'M86 0H171V50L141 48L139 73L147 101L136 141H91L101 113L100 69L112 58L117 47L86 45Z'],
+ ['v','wB',60,0,'M26 0H90V42L69 49L85 60L81 105L86 140H26L33 98L29 59L46 49L26 42Z']
+];
+function viewAt(angle,crew){
+ const table=crew?staffViews:inkViews,rel=Math.atan2(Math.sin(angle),Math.cos(angle));
+ const idx=Math.round(Math.abs(rel)*(table.length-1)/Math.PI);
+ return {idx,flip:rel<0&&idx!==0&&idx!==table.length-1?-1:1,cell:table[idx]};
+}
+const cores=new Map();
+function torso(k,view,crew,worn){
+ const [tag,,waist,,shape]=view.cell,key=k.key+tag+Number(worn);
+ if(cores.has(key))return cores.get(key);
+ const src=paint({...k,key:k.key+'neutral',sash:worn?k.sash:k.shirt},tag,0),c=document.createElement('canvas');c.width=src.width;c.height=146;
+ const g=c.getContext('2d',{willReadFrequently:true});cut(g,src,shape);
+ // A separate clean shirt is needed before the loop goes over the head.
+ // Preserve the original face, collar, shadows and side trim.
+ const d=g.getImageData(0,0,c.width,c.height),pixels=d.data;
+ for(let y=52;y<139;y++)for(let x=0;x<c.width;x++){
+  const i=4*(y*c.width+x),r=pixels[i],b=pixels[i+2],v=pixels[i+1];
+  if(!pixels[i+3])continue;
+  const back=tag==='n'||tag==='b',side=tag==='r',diag=tag==='d';
+  const dx=x-waist;
+  if(crew){
+   if(y>57&&y<131&&dx>-25&&dx<27){
+    let light=.75+.13*Math.cos(dx*.12)+.04*Math.sin(y*.39+dx*.28);
+    for(let j=0;j<3;j++)pixels[i+j]=[42,61,97][j]*light+k.shirt[j]*.075;
+   }
+   continue;
+  }
+  const sashX=tag==='f'?38+.596*(y-54):diag?95+.41*(y-56):side?145-.67*(y-84):back&&tag==='b'?69-.55*(y-52):131-.74*(y-62);
+  const band=(tag==='b'&&y>=53&&x>=32&&x<=70)||(Math.abs(x-sashX)<(side?11:10))||
+     (y>=76&&Math.abs(dx-(side?9:diag?6:tag==='n'?9:0))<(side?13:17));
+  const elbow=(tag==='f'&&y>81&&y<108&&x>68)||(side&&y>71&&y<136&&x>108)||(diag&&y>94&&x>116);
+  if(y<=(side?72:back?51:diag?56:51)||y>135||(!band&&!elbow))continue;
+  if(tag==='n'&&y<62)continue;
+  if(!side&&y<75&&r>175&&v>137&&r-b>40)continue;
+  const light=1.16+.10*Math.cos(.095*(dx-3))+.052*Math.cos(.32*y+.19*x)+.025*Math.cos(x*1.4-y*.74);
+  const cloth=worn&&Math.abs(x-sashX)<5.2?k.sash:stripe(k.pat,(dx+11)/39,(y-56)/88)?k.trim:k.shirt;
+  for(let j=0;j<3;j++)pixels[i+j]=cloth[j]*light;
+ }
+ g.putImageData(d,0,0);
+ if(crew&&tag!=='u'){
+  g.fillStyle='#f4f1e4';g.fillRect(waist-21,71,42,30);
+  g.fillStyle='#162746';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('給水',waist,92,39);
+ }
+ if(cores.size>=42)cores.delete(cores.keys().next().value);
+ cores.set(key,c);return c;
+}
+function strideLayer(g,k,view,j,crew){
+ const [tag,bank,waist]=view.cell;
+ const n=j>>1,src=paint(k,tag,0);
+ g.save();g.scale(view.flip,1);g.translate(-waist,-135);
+ if(tag==='r'||tag==='u'){
+  S.lower(g,src,j,crew,crew?src:paint(k,tag,4));
+ }else{
+  const key=k.key+'ankle'+tag+j;
+  let cell=cache.get(key);
+  if(!cell){
+   cell=crew?paint(k,tag,n):S.cel(bank,n,!!(j&1),paint(k,tag,n),src);
+   if(cache.size>=80)cache.delete(cache.keys().next().value);
+   cache.set(key,cell)
+  }
+  const lo=waist-(tag==='n'?29:25),hi=waist+(tag==='n'?30:26);
+  if(!crew&&(j&1)){
+   cut(g,src,'M'+lo+' 131H'+hi+'V159L'+waist+' 166L'+lo+' 158Z');
+   g.beginPath();g.rect(0,159,230,150);g.clip();
+  }
+  cut(g,cell,'M'+lo+' 131H'+hi+'V156H240V300H0V155H'+lo+'Z');
+ }
+ g.restore()
+}
+// Panoramic backplate assembled once from the existing winter course art.
+// The running surface and every line are projected separately in world space.
+const panoramas=new Map();
+function panorama(water){
+ if(panoramas.has(water))return panoramas.get(water);
+ if(!ROAD.naturalWidth)return;
+ const c=document.createElement('canvas');c.width=4096;c.height=480;
+ const g=c.getContext('2d'),row=document.createElement('canvas');row.width=1312;row.height=480;
+ const b=row.getContext('2d');
+ for(let i=0;i<=4;i++){
+  b.clearRect(0,0,1312,480);b.save();
+  if(i>=2&&i<4){b.translate(1312,0);b.scale(-1,1)}
+  if(!(i%2))b.drawImage(ROAD,0,226,1254,498,0,0,1312,480);
+  else if(water)b.drawImage(BG,4,515,1528,388,0,0,1312,480);
+  else if(i===1)b.drawImage(BG,4,4,1528,406,0,0,1312,480);
+  else {b.drawImage(BG,4,4,475,406,0,0,656,480);b.drawImage(BG,1044,4,486,406,656,0,656,480)}
+  b.restore();
+  const alpha=b.createLinearGradient(0,0,288,0);alpha.addColorStop(0,'transparent');alpha.addColorStop(1,'#fff');
+  b.globalCompositeOperation='destination-in';b.fillStyle=alpha;b.fillRect(0,0,1312,480);b.globalCompositeOperation='source-over';
+  g.drawImage(row,i*1024-656,0);
+ }
+ g.drawImage(row,-656,0);
+ panoramas.set(water,c);return c;
+}
+function stance(g,k,angle){
+ const dx=Math.sin(angle),dz=-Math.cos(angle),src=paint(k,'r',0);
+ const shift=(dx*29-dz*12),angleFoot=viewAt(angle,false);
+ for(const leg of [-1,1]){
+  const u=leg*shift,v=leg*(Math.cos(angle)*29+Math.sin(angle)*12);
+  const hip=leg*12*(dx*.65-dz*.58);
+  const knee=.5*(hip+u)+dx*16+leg*5;
+  const ankleY=135+v*.13;
+  S.bone(g,src,'M143 208Q147 197 160 206L175 273L166 282L160 280L136 228Z',150,208,166,276,knee,74,u,ankleY);
+  S.bone(g,src,'M107 174L118 161L127 161L136 164L161 201Q166 221 145 215Z',115,157,150,208,hip,13,knee,74);
+  const [tag]=angleFoot.cell;
+  g.save();g.translate(u,ankleY);g.scale(angleFoot.flip,1);
+  if(tag==='f')S.pivot(g,paint(k,'f',0),'M36 271H61V300H36Z',50,274,0,0);
+  else if(tag==='b')S.pivot(g,paint(k,'b',0),'M29 272H56V300H28Z',44,275,0,0);
+  else S.pivot(g,src,'M152 277Q171 284 178 275L214 262V300H149Z',166,276,0,0,0,tag==='r'?1:.83);
+  g.restore()
+ }
+ const [tag,,x]=angleFoot.cell;
+ g.save();g.scale(angleFoot.flip,1);g.translate(-x,-135);
+ if(tag==='r')cut(g,paint(k,'r',4),'M94 142L103 126L132 123L137 161L124 166L120 164L118 172Q102 179 90 171Z');
+ else cut(g,paint(k,tag,0),'M'+(x-26)+' 131H'+(x+24)+'V158L'+x+' 165L'+(x-26)+' 158Z');
+ g.restore()
+}
+function roundScene(g,w,h,t,s,water,k,next,cam){
+ const {a,e}=cam,c=Math.cos(a),sn=Math.sin(a);
+ const when=ramp(t,-.68,-.1)*(1-ramp(t,.24,.95));
+ const R=1240,ground=156;
+ const slow=ramp(t,-.57,-.015),active=ramp(t,-.42,-.055),release=ramp(t,.03,.46);
+ const approach=ramp(t,-1.68,-.06),leave=ramp(t,.085,2.41);
+ const xA=water?222*s:198*t-78*Math.max(0,t)**2;
+ const xB=water?xA+26+61*(1-approach)-209*leave:137+relayTrack(t).b+85*Math.max(0,t)**2;
+ const zA=water?69:43,zB=water?-70-42*(1-approach)-69*leave:-42;
+ const focus=water?.5*(1-leave):.5+.5*ramp(t,.08,1.07)-.5*(1-ramp(t,-2.1,-1.1));
+ const center=mix(xA,xB,focus),lane=mix(zA,zB,focus);
+ const scale=Math.min(h/(422-44*when),w/(478-103*when))*cam.zoom;
+ const W=w/scale,H=h/scale;
+ g.save();g.scale(scale,scale);
+ function project(p){
+  const x=p[0]-center,z=p[2]-lane,d=x*c+z*sn;
+  const f=R/Math.max(115,R-d);
+  return [(x*sn-z*c)*f,(p[1]+d*e)*f,d,f]
+ }
+ const bg=panorama(water),edge=36-270*(e-.12);
+ const gradient=g.createLinearGradient(0,edge,0,H*.55);
+ gradient.addColorStop(0,'#a2a0a4');gradient.addColorStop(.5,'#85838b');gradient.addColorStop(1,'#63646e');
+ g.fillStyle=gradient;g.fillRect(-W/2,-H/2,W,H);
+ if(bg){
+  const length=Math.max(2470,W*1.8),height=Math.max(H*.68,360,length*.106);
+  const rot=-a/tau+sn*center/8200;
+  const shift=length*(rot-Math.floor(rot));
+  g.save();g.beginPath();g.rect(-W/2,-H/2,W,H/2+edge+1);g.clip();
+  g.fillStyle='#8db5dc';g.fillRect(-W/2,-H/2,W,H);
+  for(let i=-2;i<=1;i++)g.drawImage(bg,shift+i*length,edge-height,length+.4,height);
+  g.fillStyle='#e4e6ed29';g.fillRect(-W/2,-H/2,W,H);
+  g.restore()
+ }
+ g.save();g.beginPath();g.rect(-W/2,edge,W,H);g.clip();
+ function stripe3(p,q,width,color){
+  const l=project(p),r=project(q);
+  if(Math.max(l[2],r[2])>R-115||Math.min(l[2],r[2])< -2500)return;
+  g.lineWidth=width*(l[3]+r[3])/2;g.strokeStyle=color;g.beginPath();g.moveTo(...l.slice(0,2));g.lineTo(...r.slice(0,2));g.stroke()
+ }
+ for(let j=-30;j<31;j++){
+  const X=(Math.floor(center/80)+j)*80;
+  for(const z of [-273,273])stripe3([X,ground,z],[X+81,ground,z],7,'#ede9d9');
+  if(!water&&j>=-3&&j<3)stripe3([86,ground,j*91],[86,ground,j*91+92],11,'#fffdee');
+  if(j%2===0)stripe3([X,ground,-218],[X+37,ground,-218],1.1,'#44435555')
+ }
+ const haze=g.createLinearGradient(0,edge,0,edge+55);haze.addColorStop(0,'#a2a0a4');haze.addColorStop(1,'#a2a0a400');
+ g.fillStyle=haze;g.fillRect(-W*.5,edge,W,56);
+ g.restore();
+ const layers=[];
+ const layer=(depth,fn)=>layers.push({depth,fn});
+ const wait=water?0:1-ramp(t,-.65,-.20);
+ const worn=water||t>1.97;
+ const A=[xA,-7+bounce(s,2),zA],B=[xB,-7+bounce(s,9)+wait*7,zB];
+ const sip=water?ramp(t,.63,1.09)*(1-ramp(t,1.78,2.3)):0;
+ const lift=ramp(t,.77,1.45),drop=ramp(t,1.45,1.99);
+ const turn=wait*2.19;
+ const sway=Math.sin(t*13);
+ let handA,handB,prop;
+ if(water){
+  const bottlePos=offset(B,13,-29,34+34*approach);
+  const drinking=offset(A,44-8*sip,-32-63*sip, -31+25*sip);
+  handA=blend(offset(A,34,-35,-28),offset(bottlePos,0,-6,0),active);
+  handA=blend(handA,drinking,release);
+  handA=blend(handA,offset(A,29-32*Math.cos(phase(s,2)*Math.PI/8),-28+24*Math.cos(phase(s,2)*Math.PI/8),-34),ramp(t,2.3,2.8));
+  handB=blend(offset(bottlePos,0,7,0),offset(B,29,-36,29),release);
+  prop=blend(bottlePos,offset(handA,0,6,0),ramp(t,-.015,.04));
+ }else{
+  const swing=ramp(t,-.95,-.06);
+  const reach=offset(A,51+39*swing,-35+3*sway,-29-12*swing);
+  const carry=offset(B,-48+93*release-16*lift,-33-79*lift+67*drop+3*sway,44-17*release-6*lift);
+  handA=blend(reach,offset(A,33,5,-34),ramp(t,.017,.53));
+  handB=blend(offset(B,-57,-7-18*slow,43),offset(reach,7,8,1),ramp(t,-.21,-.012));
+  handB=blend(handB,carry,ramp(t,.008,.115));
+  prop=blend(handA,handB,ramp(t,-.04,.009));
+ }
+ const loop2=offset(B,35,-31-30*lift+56*drop,-21);
+ function person(p,kit,second,crew){
+  const j=phase(s,second?8:2),wave=Math.cos(j*Math.PI/8);
+  const rotation=second?turn:0,sign=second?1:-1;
+  const body=viewAt(a-rotation,crew),legs=viewAt(a,crew);
+  const [px,py,d,f]=project(p);
+  if(Math.abs(px)>W/2+190*f||d>R*.60)return;
+  const foot=project([p[0],ground,p[2]]);
+  shadow(g,foot[0],foot[1],foot[3]*(.69+.31*Math.abs(sn)));
+  const wearing=water||second&&worn;
+  const tilt=(second?.034:.041)*wave+.07*when*(second?-1:1)+(second?.08*lift*(1-drop):0);
+  if(second&&wait>.64&&!water){
+   layer(d-.4,()=>at(g,px,py,()=>{
+    stance(g,kit,a)
+   },f));
+  }else layer(d-.4,()=>at(g,px,py,()=>strideLayer(g,kit,legs,j,crew),f));
+  const heading=body.flip*body.cell[3],roll=tilt*sn;
+  layer(d,()=>at(g,px,py,()=>{
+   g.rotate(roll);g.scale(body.flip,1);
+   g.drawImage(torso(kit,body,crew,wearing),-body.cell[2],-135);
+  },f));
+  for(const side of [-1,1]){
+   const holds=side===sign;
+   const along=Math.cos(rotation),cross=Math.sin(rotation);
+   const shoulder=offset(p,13*along-23*side*cross,-67,13*cross+23*side*along);
+   const swing=wave*side;
+   let target=offset(p,29+32*swing,-30-24*swing,side*(30-6*swing));
+   if(second&&!water&&side===-1){
+    target=blend(target,offset(p,4,-24,-25),wait);
+    target=blend(target,loop2,ramp(t,.45,.865)*(1-ramp(t,1.78,2.11)));
+   }
+   if(holds){
+    const free=second?(water?release:ramp(t,1.84,2.15)):(water?1-active:release);
+    target=blend(second?handB:handA,target,clamp(free));
+   }
+   const vx=target[0]-shoulder[0],vy=target[1]-shoulder[1],vz=target[2]-shoulder[2];
+   const len=Math.hypot(vx,vy,vz)||1;
+   // Project the elbow pole onto the plane perpendicular to the upper arm.
+   const pole=[-1+.72*clamp(Math.abs(vx)/60),.95,(holds?.42:.68)*side];
+   const dot=(vx*pole[0]+vy*pole[1]+vz*pole[2])/(len*len);
+   const ortho=pole.map((v,i)=>v-[vx,vy,vz][i]*dot);
+   const bend=Math.sqrt(Math.max(0,43*43-len*len/4))/(Math.hypot(...ortho)||1);
+   const mid=blend(shoulder,target,.51).map((v,i)=>v+ortho[i]*bend);
+   const l=project(shoulder),m=project(mid),h=project(target);
+   l[0]=px+f*(heading+roll*66-21*side*Math.cos(a-rotation));
+   l[1]=py+f*(-66+4*Math.abs(Math.sin(a-rotation)));
+   const angle=Math.atan2(h[1]-m[1],h[0]-m[0]);
+   const order=d+((l[2]-d)*.55+(m[2]-d)*.30+(h[2]-d)*.15);
+   layer(order,()=>at(g,l[0],l[1],()=>{
+    const draw=crew?jacket:reachArm;
+    draw(g,kit,0,0,(m[0]-l[0])/f,(m[1]-l[1])/f,(h[0]-l[0])/f-4*Math.cos(angle),(h[1]-l[1])/f-4*Math.sin(angle))
+   },f));
+   const opened=holds?(second?(water?release*(1-leave):ramp(t,-1.26,-.28)*(1-active)):water?ramp(t,-.7,-.26)*(1-active):release*(1-ramp(t,.62,1.21))):0;
+   layer(Math.max(h[2]+3,order+1),()=>at(g,h[0],h[1],()=>grip(g,0,0,angle,side*sn>0,opened),h[3]));
+  }
+ }
+ person(A,k,false,false);person(B,water?k:next,true,water);
+ const P=project(prop);
+ if(water){
+  layer(P[2],()=>at(g,P[0],P[1],()=>bottle(g,0,0,-.08+1.15*sip*sn),P[3]))
+ }else if(t<1.98){
+  const open=ramp(t,.53,.88);
+  const Q=project(blend(offset(prop,4,3,-1),loop2,open));
+  const band=(x,y,u,v,r,b,back)=>{
+   g.beginPath();g.moveTo(x,y);
+   const spread=(1-open)*(back?12:17);
+   g.bezierCurveTo(x+r-spread,y+b,u+r+spread,v+b,u,v);
+   g.lineCap='round';
+   for(const [col,sz] of [['#502330',10],['rgb('+k.sash.map(x=>Math.round(x*(back?.82:1))).join(',')+')',8],['#ffe1b77a',1.2]]){
+    g.strokeStyle=col;g.lineWidth=sz*P[3];g.stroke()
+   }
+  };
+  const bend=(-23+4*sway)*sn+13*c;
+  const back=project(offset(B,-29,-88,0));
+  layer(mix(P[2],back[2],lift),()=>band(P[0],P[1],Q[0],Q[1],bend+2*(1-open),63-106*lift+41*drop,true));
+  layer((P[2]+Q[2])*.5+1,()=>band(P[0],P[1],Q[0],Q[1],bend-2*(1-open),70-52*lift,false));
+  if(t>-.052&&t<.07){
+   const a0=project(handA),b0=project(handB);
+   layer((a0[2]+b0[2])*.5,()=>band(a0[0],a0[1],b0[0],b0[1],0,1,false))
+  }
+ }
+ layers.sort((a,b)=>a.depth-b.depth);
+ for(const o of layers)o.fn();
+ g.restore()
+}
+
 function frame(g,w,h,t,opt){
  warm();
  if(!sheets.t||!BG.naturalWidth||Object.values(sheets).some(a=>a.some(im=>!im.naturalWidth)))return;
@@ -719,7 +1022,11 @@ function frame(g,w,h,t,opt){
  g.save();g.fillStyle='#0b1728';g.fillRect(0,0,w,h);g.translate(0,pad);
  g.beginPath();g.rect(0,0,w,showH);g.clip();
  g.translate(w*.5,showH*.5);g.scale(zoom,zoom);g.translate(-cx,-cy);
- if(water)renderWater(g,k,t,s,width,[3,4,7,8].includes(opt.leg));
+ const orbit=orbitCamera(opt);
+ if(orbit){
+  g.translate(cx,cy);g.scale(1/zoom,1/zoom);
+  roundScene(g,w,showH,t,s,water,k,next,orbit);
+ }else if(water)renderWater(g,k,t,s,width,[3,4,7,8].includes(opt.leg));
  else{
   if(t<.9){soften();sideScene(g,width,height,t,cx,cy)}
   else if(ROAD.naturalWidth)avenue(g,width,height,t<2.13?1.46-.27*ramp(t,.9,2.13):1+.07*(t-2.13),t<2.13);
