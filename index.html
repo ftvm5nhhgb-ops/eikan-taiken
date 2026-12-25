@@ -7586,13 +7586,27 @@ body.t22-open #t04-next>.t22-rv{display:none}
   function sceneOff(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
   function setOff(v){try{v?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch(e){}}
   var pass=false;
+  var raceKinds=new Set(['track','track10','roadhalf','nittai','kantoic','izumo','alljapan','hakone','allqual','hakonequal']);
+  function raceDay(s){
+    var events=s.events||[];
+    return events.some(function(e){
+      if(!e||e.cancelled||e.date!==s.date)return false;
+      if(raceKinds.has(e.kind))return true;
+      // A section entry the day before a race can resume straight into the start.
+      return e.kind==='sectionEntry'&&events.some(function(race){
+        return race&&!race.cancelled&&race.id===e.race&&race.date===s.date+864e5&&raceKinds.has(race.kind);
+      });
+    });
+  }
   function scene(go){
     var s=st(),T=s&&(s.schools||[]).find(function(x){return x.id===s.playerId});if(!T)return false;
     var C=s.ui&&s.ui.ndaC,card=C&&C.list&&C.list.find(function(x){return x.key===C.pick});if(!card)return false;
     var el=document.querySelector('#pp-root .nda-c.on'),bg=el&&el.querySelector('.bpa-bg'),art=bg?(String(bg.className).match(/cd-art-[a-z0-9]+/)||[''])[0]:'';
     var nm=el?((el.querySelector('b,strong,.nda-n')||{}).textContent||'').trim():'';if(!nm)nm=(go.textContent||'').split('・')[0].trim();
     var tr=document.querySelector('#pp-root .ek-tr'),menu='';
-    if(tr){var t=(tr.innerText||'').replace(/\s+/g,' ').replace(/^強さ\s*/,'').replace(/^(軽め|標準|強め|追い込み)(\s+(軽め|標準|強め|追い込み))*\s*/,'');menu=t.trim()}
+    if(tr&&card.slot){
+      menu=Array.from(tr.querySelectorAll('.ek-q > b,.ek-q > .ek-pt'),function(x){return x.textContent.trim()}).join(' ');
+    }else if(tr){var t=(tr.innerText||'').replace(/\s+/g,' ').replace(/^強さ\s*/,'').replace(/^(軽め|標準|強め|追い込み)(\s+(軽め|標準|強め|追い込み))*\s*/,'');menu=t.trim()}
     var lvl=(/・(軽め|標準|強め|追い込み)/.exec(go.textContent||'')||[])[1]||'';
     var why=document.querySelector('#pp-root .ekx-why');why=why?(why.innerText||'').replace(/\s+/g,' ').replace(/[?？]\s*$/,'').trim():'';
     var dial=document.querySelector('#pp-root.dial-on .ek-live');
@@ -7621,6 +7635,7 @@ body.t22-open #t04-next>.t22-rv{display:none}
     var go=e.target&&e.target.closest&&e.target.closest('#pp-root [data-nda-go]');if(!go||pass||sceneOff())return;
     var s=st();if(!app(s)||nav()!=='training'||!/1週間/.test(go.textContent||'')||document.querySelector('.t22-sc'))return;
     try{if(window.__t04t&&window.__t04t.on&&window.__t04t.on())return}catch(x){}
+    if(raceDay(s))return;
     if(scene(go)){e.preventDefault();e.stopImmediatePropagation()}
   },true);
   var busy=false,lastKey='';
