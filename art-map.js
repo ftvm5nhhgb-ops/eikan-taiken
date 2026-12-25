@@ -27,9 +27,25 @@
  style.textContent=rules.join('\n')+`
  .tas-art-choice{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 12px;border:1px solid #8291a665;border-radius:12px;font:600 14px/1.45 system-ui;color:inherit}
  .tas-art-choice select{margin-left:auto;background:#192d43;color:#fff;border:1px solid #637e9c;border-radius:8px;font:inherit;min-height:44px;padding:6px 12px;max-width:67%}
- body.t21-home main.ds-ready:has(>#t12-home)>.ds-desk>:not(.ds-scene,.ds-slip),
- body.t21-home.t21-arch main.ds-ready>.ds-desk{display:none!important}
- body:has(.tv-overlay [data-tv-host],.tv-overlay [data-bhost]) .hm-ov:has(.sr-sum){visibility:hidden!important;pointer-events:none!important}
+ body.t21-home.t21-arch main.ds-ready>.ds-desk,#t12-home[hidden]{display:none!important}
+ #app .ds-desk .ds-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
+ #app .ds-desk .ds-tools button:not([hidden]){min-height:44px;font-size:14px;font-weight:700;text-align:center;color:var(--gold);border:1px solid var(--line);border-radius:12px;padding:4px 8px}
+ #app .ds-desk .ds-tools button[hidden]{display:none!important}
+
+ /* The report header is a body pseudo-element, independent of the modal. */
+ body.app-rep:has(.tv-overlay)::after{display:none!important;content:none!important}
+ body:has(.tv-overlay) :is(.rep-curtain,.hm-ov:has(.sr-sum)):not(:has(.tv-overlay)){visibility:hidden!important;pointer-events:none!important}
+
+ /* Keep the recovery choices and the group settings in separate rows. */
+ body.ek-on #app .ek-pp.ek-v2 .nda-g .ek-tr.is-recovery{grid-column:1/-1;min-width:0;height:auto!important;flex-wrap:wrap!important;row-gap:4px!important}
+ body.ek-on #app .ek-pp.ek-v2 .nda-g .ek-tr.is-recovery>.ek-tra{display:grid!important;grid-template-columns:max-content repeat(3,minmax(0,1fr));align-items:stretch;gap:4px;min-width:0;min-height:44px!important;height:auto!important;flex:0 0 100%!important}
+ body.ek-on #app .ek-pp.ek-v2 .ek-tr.is-recovery .ek-trl{align-self:center}
+ body.ek-on #app .ek-pp.ek-v2 .ek-tr.is-recovery .ek-trb{display:block;min-width:0;width:100%;height:auto!important;min-height:44px!important;white-space:normal;line-height:1.2;padding:3px 1px!important}
+ body.ek-on #app .ek-pp.ek-v2 .ek-tr.is-recovery .ek-trb small{display:block;position:static;white-space:normal;line-height:1.25;margin:1px 0 0;font-size:10px}
+ body.ek-on #app .ek-pp.ek-v2 .ek-tr.is-recovery .ek-q{min-width:0;flex:1 1 100%;height:auto!important;flex-wrap:wrap!important;white-space:normal!important;gap:4px}
+ body.ek-on #app .ek-pp.ek-v2 .ek-tr.is-recovery .ek-q>:is(b,.ek-pt,button){min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;flex:0 1 auto}
+ .mk-line.mn-steps2.recovery{grid-template-columns:minmax(0,1fr)!important}
+ .mk-line.mn-steps2.recovery>:is(.mk-step,.mn-recovery-type){grid-column:1/-1;min-width:0}
  .mn-plan-inputs:has(>.mn-recovery-type){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
  .mn-plan-inputs>.mn-recovery-type{grid-column:1/-1!important;width:100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .mn-plan-inputs>.mn-recovery-type button{min-width:0;white-space:nowrap;min-height:42px!important}

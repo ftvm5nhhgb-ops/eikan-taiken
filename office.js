@@ -154,6 +154,10 @@
       if (!action) return;
       const dest = {todo:'.k5-todo',history:'.hx-hub',calendar:':scope > .panel'}[action];
       if (dest) {
+        if (document.body.classList.contains('t21-home')) {
+          document.body.classList.add('t21-arch');
+          window.__t21_sync?.();
+        }
         const to = main.querySelector(dest) || wrap;
         to.setAttribute('tabindex','-1');
         to.focus({preventScroll:true});
