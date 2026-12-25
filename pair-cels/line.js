@@ -428,7 +428,7 @@ let request;
 function prepareArt(){
  if(!art?.real)return Promise.resolve();
  return request??=Promise.all(['side','water','relay','finish'].map(async key=>{
-  try{const im=new Image;im.src=art.url(key);await im.decode();realBank[key]=im}catch{/* retain original */}
+  try{const im=new Image;const src=art.url(key);im.src=key==="side"&&!src.startsWith("data:")?src+"?v=real2":src;await im.decode();realBank[key]=im}catch{/* retain original */}
  }))
 }
 window.addEventListener('tasuki-art',()=>{cache.clear();prepareArt().then(()=>window.dispatchEvent(new Event('art-ready')))});
@@ -441,7 +441,7 @@ function newShot(k,i,d,team,look){
  if(k==='goal'&&i>=3&&i<=6&&d===0)return 'finish'
 }
 // Recolor fabric only. The two figures and the item in their hands remain a single cel.
-function teamInk(c,g,key,team){
+function teamInk(c,g,key,team,frame){
  if(matchA(team))return;
  const p=g.getImageData(0,0,c.width,c.height),pixels=p.data;
  const top=rgba(team.top),shorts=rgba(team.shorts)||top,tas=rgba(team.tas||team.sash)||top;
@@ -451,11 +451,11 @@ function teamInk(c,g,key,team){
   const y=(j>>2)/c.width/c.height;
   const cloth=r-a>21&&r-b>5&&b-a>6;
   const loop=key==='relay'&&y>.30&&y<.54&&(j/4%c.width)/c.width>.355&&(j/4%c.width)/c.width<.655;
-  const limit=key==='side'?.455:key==='finish'?.455:.435;
+  const limit=key==='side'?[173,173,173,169,169,158,151,156,172,174,177,174,171,159,158,162][frame]/350:key==='finish'?.455:.435;
   const red=(key==='relay'?loop:y<limit)&&r-a>58&&b-a>-14&&b-a<.16*(r-a)&&a<128;
   if(!(cloth||red))continue;
   const sash=red||loop;
-  const short=!sash&&y>(key==='finish'?.463:key==='side'?.45:key==='relay'?.43:.445);
+  const short=!sash&&y>(key==='finish'?.463:key==='side'?limit:key==='relay'?.43:.445);
   const ink=sash?tas:short?shorts:top;
   const gain=Math.min(1.45,(r*.5+a*.35+b*.15)/(sash?115:short?141:206));
   const weight=Math.min(1,Math.max(0,(r-a-18)/19));
@@ -464,23 +464,28 @@ function teamInk(c,g,key,team){
  g.putImageData(p,0,0)
 }
 
+// Approved side-view stride. Ground is y=346; the painted shoe clearance
+// is already in each complete cel. Never raise the sprite a second time.
+const lift=[0,0,0,0,0,8,15,10];
+const sideFrame=(i,d)=>(i+(d===12?8:0))%16;
+const flight=(i,d)=>lift[sideFrame(i,d)%8]/15;
 function inkShot(key,i,d,team){
  const im=realBank[key],c=document.createElement('canvas');
- const side=key==='side',flip=d===12,frame=(i+(flip?8:0))%16;
+ const side=key==='side',flip=d===12,frame=sideFrame(i,d);
  c.width=side?280:im.width;c.height=side?350:im.height;
  const g=c.getContext('2d');
  if(flip){g.translate(c.width,0);g.scale(-1,1)}
  if(side)g.drawImage(im,(frame%4)*280,(frame>>2)*350,280,350,0,0,280,350);
  else g.drawImage(im,0,0);
- teamInk(c,g,key,team);
- return {c,anchor:c.width/2,floor:side?326:c.height,unit:side?304:key==='finish'?c.height*.92:c.height}
+ teamInk(c,g,key,team,frame);
+ return {c,anchor:c.width/2,air:side?flight(i,d):0,floor:side?346:c.height,unit:side?312:key==='finish'?c.height*.92:c.height}
 }
 
 function exposure(k,i,d,team=blue,look={}){
  if(matchA(team))team={...team,...pinkA};
  d=view(k,i,d);
  const shot=newShot(k,i,d,team,look);
- if(shot&&realBank[shot]){const idx=k==='start'?i-4:i,id='real/'+shot+'/'+idx+'/'+d+'/'+[team.top,team.shorts,team.tas,team.sash].join('-');return {key:id,render:()=>memo(id,()=>inkShot(shot,idx,d,team))}}
+ if(shot&&realBank[shot]){const idx=k==='start'?i-4:i,id='real/'+shot+'/'+idx+'/'+d+'/'+[team.top,team.shorts,team.tas,team.sash].join('-');return {key:id,air:shot==="side"?flight(idx,d):0,render:()=>memo(id,()=>inkShot(shot,idx,d,team))}}
  const [key,n]=artIndex(k,i,d),kit=costume(team,look),id='A-'+key+'-'+n+'-'+d+'-'+Number(!!team.noSash)+'-'+kit.key;
  return {key:id,render:()=>memo(id,()=>{
   if(key==='run'){
@@ -556,7 +561,7 @@ function paint(g,w,h,k,i,d,white=false,team=blue,look={},time=0,zoom=1,offset=0)
  function put(t,x,y,H,two=false){
   const factor=H/t.unit;
   if(!white)for(const side of (two?[-1,1]:[0])){
-   g.save();g.translate(x+side*t.c.width*factor*.25,y+H*.006);g.scale(H*.21,H*.032);
+   g.save();g.translate(x+side*t.c.width*factor*.25,y+H*.006);const air=t.air||0;g.globalAlpha*=1-.48*air;g.scale(H*.21*(1-.22*air),H*.032*(1-.27*air));
    const sh=g.createRadialGradient(0,0,0,0,0,1);sh.addColorStop(0,'#151a30a6');sh.addColorStop(1,'#151a3000');g.fillStyle=sh;g.fillRect(-1,-1,2,2);g.restore()
   }
   g.drawImage(t.c,x-t.anchor*factor,y-t.floor*factor,t.c.width*factor,t.c.height*factor)
