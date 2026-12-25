@@ -421,9 +421,66 @@ function memo(id,fn){
  if(cache.size>108)cache.delete(cache.keys().next().value);
  return v
 }
+// Only substitute supported full-body shots. User-defined outfits, hair and
+// equipment keep the complete existing set, including all camera directions.
+const realBank={}, art=window.TasukiArt;
+let request;
+function prepareArt(){
+ if(!art?.real)return Promise.resolve();
+ return request??=Promise.all(['side','water','relay','finish'].map(async key=>{
+  try{const im=new Image;im.src=art.url(key);await im.decode();realBank[key]=im}catch{/* retain original */}
+ }))
+}
+window.addEventListener('tasuki-art',()=>{cache.clear();prepareArt().then(()=>window.dispatchEvent(new Event('art-ready')))});
+function newShot(k,i,d,team,look){
+ if(!art?.real||!rgba(team.top)||(team.pat&&team.pat!=="solid"&&team.pat!=="side")||team.noSash||look.gear||look.wear||look.cut||look.tone||look.whiteArm||
+  (look.shoe!=null&&look.shoe!==4)||(look.skin!=null&&look.skin!==2))return;
+ if((k==='run'||k==='kick'||k==='group'||k==='start'&&i>=4||k==='goal'&&i<3)&&(d===4||d===12))return 'side';
+ if(k==='water'&&i===6&&d===0)return 'water';
+ if(k==='relay'&&i===8&&d===4)return 'relay';
+ if(k==='goal'&&i>=3&&i<=6&&d===0)return 'finish'
+}
+// Recolor fabric only. The two figures and the item in their hands remain a single cel.
+function teamInk(c,g,key,team){
+ if(matchA(team))return;
+ const p=g.getImageData(0,0,c.width,c.height),pixels=p.data;
+ const top=rgba(team.top),shorts=rgba(team.shorts)||top,tas=rgba(team.tas||team.sash)||top;
+ for(let j=0;j<pixels.length;j+=4){
+  if(!pixels[j+3])continue;
+  const r=pixels[j],a=pixels[j+1],b=pixels[j+2];
+  const y=(j>>2)/c.width/c.height;
+  const cloth=r-a>21&&r-b>5&&b-a>6;
+  const loop=key==='relay'&&y>.30&&y<.54&&(j/4%c.width)/c.width>.355&&(j/4%c.width)/c.width<.655;
+  const limit=key==='side'?.455:key==='finish'?.455:.435;
+  const red=(key==='relay'?loop:y<limit)&&r-a>58&&b-a>-14&&b-a<.16*(r-a)&&a<128;
+  if(!(cloth||red))continue;
+  const sash=red||loop;
+  const short=!sash&&y>(key==='finish'?.463:key==='side'?.45:key==='relay'?.43:.445);
+  const ink=sash?tas:short?shorts:top;
+  const gain=Math.min(1.45,(r*.5+a*.35+b*.15)/(sash?115:short?141:206));
+  const weight=Math.min(1,Math.max(0,(r-a-18)/19));
+  for(let t=0;t<3;t++)pixels[j+t]=pixels[j+t]*(1-weight)+ink[t]*gain*weight
+ }
+ g.putImageData(p,0,0)
+}
+
+function inkShot(key,i,d,team){
+ const im=realBank[key],c=document.createElement('canvas');
+ const side=key==='side',flip=d===12,frame=(i+(flip?8:0))%16;
+ c.width=side?280:im.width;c.height=side?350:im.height;
+ const g=c.getContext('2d');
+ if(flip){g.translate(c.width,0);g.scale(-1,1)}
+ if(side)g.drawImage(im,(frame%4)*280,(frame>>2)*350,280,350,0,0,280,350);
+ else g.drawImage(im,0,0);
+ teamInk(c,g,key,team);
+ return {c,anchor:c.width/2,floor:side?326:c.height,unit:side?304:key==='finish'?c.height*.92:c.height}
+}
+
 function exposure(k,i,d,team=blue,look={}){
  if(matchA(team))team={...team,...pinkA};
  d=view(k,i,d);
+ const shot=newShot(k,i,d,team,look);
+ if(shot&&realBank[shot]){const idx=k==='start'?i-4:i,id='real/'+shot+'/'+idx+'/'+d+'/'+[team.top,team.shorts,team.tas,team.sash].join('-');return {key:id,render:()=>memo(id,()=>inkShot(shot,idx,d,team))}}
  const [key,n]=artIndex(k,i,d),kit=costume(team,look),id='A-'+key+'-'+n+'-'+d+'-'+Number(!!team.noSash)+'-'+kit.key;
  return {key:id,render:()=>memo(id,()=>{
   if(key==='run'){
@@ -522,5 +579,5 @@ function orbit(g,w,h,k,t,deg,offset=0,zoom=1){
  return paint(g,w,h,k,cell(k,t).i,direction(deg),false,kit,appearance,t,zoom,offset)
 }
 function draw(g,w,h,k,t){return orbit(g,w,h,k,t,k==='relay'?90:0)}
-window.EkidenCels={type:"A",exposure,ready,plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
+window.EkidenCels={type:"A",exposure,ready:Promise.all([ready,prepareArt()]).then(r=>r[0]),plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
 })();

@@ -147,7 +147,7 @@ function pose(v,F,n){
  return {lift:bob(n,v)*(effort?.46:surge?1.18:1),h:1.8*v.height*(effort?.971:1),w:1.8*v.width*(surge?1.045:1)}
 }
 return {style,key,athlete,paint,pose,shoes,shoeNames,extras,cuts,strides,hair,intl}
-})();</script><script src="stride.js?v=paper12"></script><script src="pair-cels/line.js?v=A2"></script><script>const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
+})();</script><script src="stride.js?v=paper12"></script><script src="art-map.js?v=real1"></script><script src="pair-cels/line.js?v=real1"></script><script>const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),seek=$('input');
 const sample={shoe:4,cut:0,gear:0,tone:0,body:0,skin:2,cm:172},mate={shoe:4,cut:0,tone:0,gear:0,body:0,skin:2,cm:172},kinds=['run','water','relay','finish'];
 let opt,prev,t=0,run=false,slow=false,yaw=45,orbitMode=false,spinning=false,drag,loaded=false;
 function pressed(id,v){$('#'+id).setAttribute('aria-pressed',String(v))}
@@ -229,7 +229,7 @@ function choose(kind){
  if(query.has('ms'))t=Math.min(+seek.max,Math.max(+seek.min,+query.get('ms')||0));
  const auto=spinning||(!prev&&query.get('spin')==='1'&&!matchMedia('(prefers-reduced-motion:reduce)').matches); camera(query.has('angle')?Number(query.get('angle'))||0:orbitMode||auto?yaw:null,auto);
  if(auto&&isPair){t=0;playing(false);draw();return}
- playing(!query.has('ms')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+ playing(false)
 }
 $('#play').onclick=()=>playing(!run);
 $('#slow').onclick=()=>pressed('slow',slow=!slow);
@@ -274,6 +274,7 @@ $('#from').onclick=()=>focusRunner(sample);$('#to').onclick=()=>focusRunner(mate
 $('#defaults').onclick=()=>{Object.assign(current,presets[current===mate?1:0]);commit()};
 $('#glasses').onclick=()=>{current.gear=current.gear?0:3;commit()};
 
+if(window.TasukiArt){$('#place').parentElement.insertAdjacentHTML('afterend',TasukiArt.html());window.addEventListener('art-ready',draw)}
 onresize=draw;onhashchange()
 function tick(now){
  const dt=Math.min(80,(now-prev)||0);

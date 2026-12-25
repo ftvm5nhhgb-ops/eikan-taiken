@@ -53,7 +53,7 @@ summary{cursor:pointer;padding:13px 14px;font-size:14px;color:#fad88d}
 <button id="match" aria-pressed="false">選手Aを並べて確認</button><div id="hint">左右にスワイプして視点を変更。給水と襷渡しは、受け渡しの瞬間で止めて16方向から確認できます。</div>
 <details id="audit"><summary>顔の一覧と切り替えの確認</summary><nav><button data-test="">同じ縮尺</button><button data-test="water">走行→給水</button><button data-test="goal">走行→ゴール</button><button id="hold" hidden>一時停止</button></nav><div><img id="proof" alt="選手Aの同じ縮尺の比較。横にスクロールできます"></div></details>
 </main>
-<script src="line.js?v=A2"></script>
+<script src="../art-map.js?v=real1"></script><script src="line.js?v=real1"></script>
 <script>
 const E=EkidenCels,$=id=>document.getElementById(id),cv=$('screen'),g=cv.getContext('2d');
 const names={start:'スタート',group:'集団走行',run:'走行',water:'給水',relay:'襷渡し',kick:'スパート',goal:'ゴール',rest:'ゴール後'};
@@ -123,7 +123,8 @@ function show(){
  if(comparing){$('tag').textContent='選手A　正面比較';$('source').textContent='同じ縮尺';}
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===kind)
 }
-function choose(k){if(comparing)compareMode(false);kind=k;dir=k==='relay'||k==='kick'?4:0;frame=0;rotating=false;playing=true;last=performance.now();show()}
+if(window.TasukiArt){$('tabs').insertAdjacentHTML('beforebegin',TasukiArt.html());window.addEventListener('art-ready',()=>{show();updateQC()})}
+function choose(k){if(comparing)compareMode(false);kind=k;dir=k==='relay'||k==='kick'||k==='run'?4:0;frame=E.moments[k]||0;rotating=false;playing=false;last=performance.now();show()}
 for(const [k,name] of Object.entries(names)){
  const b=document.createElement('button');b.textContent=name;b.dataset.k=k;b.onclick=()=>choose(k);$('tabs').append(b)
 }
