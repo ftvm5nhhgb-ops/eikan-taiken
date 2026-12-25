@@ -53,7 +53,7 @@ summary{cursor:pointer;padding:13px 14px;font-size:14px;color:#fad88d}
 <button id="match" aria-pressed="false">選手Aを並べて確認</button><div id="hint">左右にスワイプして視点を変更。給水と襷渡しは、受け渡しの瞬間で止めて16方向から確認できます。</div>
 <details id="audit"><summary>顔の一覧と切り替えの確認</summary><nav><button data-test="">同じ縮尺</button><button data-test="water">走行→給水</button><button data-test="goal">走行→ゴール</button><button id="hold" hidden>一時停止</button></nav><div><img id="proof" alt="選手Aの同じ縮尺の比較。横にスクロールできます"></div></details>
 </main>
-<script src="../art-map.js?v=real1"></script><script src="line.js?v=real2"></script>
+<script src="../art-map.js?v=real1"></script><script src="line.js?v=real4"></script>
 <script>
 const E=EkidenCels,$=id=>document.getElementById(id),cv=$('screen'),g=cv.getContext('2d');
 const names={start:'スタート',group:'集団走行',run:'走行',water:'給水',relay:'襷渡し',kick:'スパート',goal:'ゴール',rest:'ゴール後'};
@@ -76,7 +76,7 @@ function render(k,i,d,bg=white,team=pink,clock=0){
  g.fillStyle='#f9fbff';g.fillText(names[k]+(E.pair(k)&&i===E.moments[k]?'　受け渡しの瞬間':''),205,32);
  g.fillStyle='#f9d78e';g.textAlign='right';g.fillText(side+'  '+deg+'°',W-22,32);
  g.save();g.translate(0,head);
- const t=E.pair(k)?E.plan[k].at[i]:k==='goal'?(i-3)*.13:k==='start'?(i-3)*.13:clock;
+ const t=E.pair(k)?E.plan[k].at[i]:k==='goal'?E.plan.goal.at[i]:k==='start'?(i-3)*.13:clock;
  E.paint(g,W,H,k,i,d,bg,teams[team],{skin:2,tone:0,shoe:4},t);
  g.restore()
 }
@@ -154,7 +154,7 @@ function qcText(g,s,x,y,size=24,clr='#142a42',align='center'){
 }
 function card(g,t,x,y,H,mid=t.anchor){
  const z=H/t.unit;
- g.drawImage(t.c,x-z*mid,y-z*t.floor,z*t.c.width,z*t.c.height)
+ g.drawImage(t.c,x-z*(t.head&&mid!==t.anchor?t.head[t.head.length>1&&mid===423?1:0]:mid),y-z*t.floor,z*t.c.width,z*t.c.height)
 }
 function within(g,x,y,w,h,fn){
  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();fn();g.restore()

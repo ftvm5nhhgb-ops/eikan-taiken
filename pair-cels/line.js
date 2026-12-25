@@ -390,10 +390,10 @@ function scene(g,w,h,kind,t,a,s,eye,project,tilt){
  const fade=g.createLinearGradient(0,edge,0,edge+h*.068);fade.addColorStop(0,'#9e9ba5ca');fade.addColorStop(1,'#9e9ba500');g.fillStyle=fade;g.fillRect(0,edge,w,h*.07);g.restore();
 }
 
-const plan={relay:{at:[-1.03,-.88,-.75,-.64,-.52,-.41,-.30,-.18,-.06,.07,.18,.30,.42,.54,.66,.78,.9,1.08]},water:{at:[-1.06,-.88,-.71,-.56,-.39,-.23,-.077,.095,.22,.34,.46,.58,.70,.82,.94,1.06,1.18,1.34]}};
+const plan={goal:{at:[-.66,-.50,-.34,-.18,-.05,.11,.28,.50,.72,.94,1.18,1.44,1.82]},relay:{at:[-1.03,-.88,-.75,-.64,-.52,-.41,-.30,-.18,-.06,.07,.18,.30,.42,.54,.66,.78,.9,1.08]},water:{at:[-1.06,-.88,-.71,-.56,-.39,-.23,-.077,.095,.22,.34,.46,.58,.70,.82,.94,1.06,1.18,1.34]}};
 const cell=(kind,t)=>({i:Math.max(0,plan[kind].at.slice(1,-1).filter(n=>n<=t).length)});
-const sequences={start:10,group:16,run:16,water:17,relay:17,kick:16,goal:9,rest:6};
-const moments={start:3,group:3,run:3,water:6,relay:8,kick:3,goal:3,rest:5};
+const sequences={start:10,group:16,run:16,water:17,relay:17,kick:16,goal:12,rest:6};
+const moments={start:3,group:3,run:3,water:6,relay:8,kick:3,goal:4,rest:5};
 const pair=k=>k==='water'||k==='relay';
 const view=(k,i,d)=>pair(k)?i===moments[k]?d:k==='relay'?4:0:Math.round(d/2)*2%16;
 function artIndex(k,i,d){
@@ -423,12 +423,13 @@ function memo(id,fn){
 }
 // Only substitute supported full-body shots. User-defined outfits, hair and
 // equipment keep the complete existing set, including all camera directions.
+const strips={"relay":{"w":864,"h":344,"cols":4,"n":17,"unit":319,"floor":338,"head":[[132,466],[151,466],[170,466],[192,473],[212,487],[236,507],[266,536],[281,569],[289,605],[365,631],[389,657],[415,682],[438,703],[454,724],[464,744],[463,764],[552,790]],"air":[[7,0],[0,0],[0,0],[7,0],[0,5],[0,0],[5,4],[0,2],[6,8],[2,0],[6,8],[0,0],[2,2],[0,0],[0,0],[0,7],[0,0]]},"water":{"w":420,"h":444,"cols":5,"n":17,"unit":410,"floor":434,"head":[[123,297],[119,301],[125,295],[119,301],[108,312],[105,315],[108,312],[104,316],[121,299],[118,302],[116,304],[117,303],[115,305],[114,306],[119,301],[117,303],[115,305]],"air":[[0,0],[7,7],[10,10],[3,3],[0,0],[6,6],[9,9],[3,3],[0,0],[8,8],[11,11],[3,3],[0,0],[6,6],[8,8],[2,2],[0,0]]},"finish":{"w":336,"h":472,"cols":4,"n":12,"unit":416,"floor":460,"head":[[168],[168],[168],[168],[168],[168],[168],[168],[168],[168],[168],[168]],"air":[[0],[9],[1],[7],[1],[7],[1],[10],[0],[3],[0],[0]]}};
 const realBank={}, art=window.TasukiArt;
 let request;
 function prepareArt(){
  if(!art?.real)return Promise.resolve();
  return request??=Promise.all(['side','water','relay','finish'].map(async key=>{
-  try{const im=new Image;const src=art.url(key);im.src=key==="side"&&!src.startsWith("data:")?src+"?v=real2":src;await im.decode();realBank[key]=im}catch{/* retain original */}
+  try{const im=new Image;const src=art.url(strips[key]?key+"-seq":key);im.src=key==="side"&&!src.startsWith("data:")?src+"?v=real2":src;await im.decode();realBank[key]=im}catch{/* retain original */}
  }))
 }
 window.addEventListener('tasuki-art',()=>{cache.clear();prepareArt().then(()=>window.dispatchEvent(new Event('art-ready')))});
@@ -436,9 +437,9 @@ function newShot(k,i,d,team,look){
  if(!art?.real||!rgba(team.top)||(team.pat&&team.pat!=="solid"&&team.pat!=="side")||team.noSash||look.gear||look.wear||look.cut||look.tone||look.whiteArm||
   (look.shoe!=null&&look.shoe!==4)||(look.skin!=null&&look.skin!==2))return;
  if((k==='run'||k==='kick'||k==='group'||k==='start'&&i>=4||k==='goal'&&i<3)&&(d===4||d===12))return 'side';
- if(k==='water'&&i===6&&d===0)return 'water';
- if(k==='relay'&&i===8&&d===4)return 'relay';
- if(k==='goal'&&i>=3&&i<=6&&d===0)return 'finish'
+ if(k==='water'&&d===0)return 'water';
+ if(k==='relay'&&d===4)return 'relay';
+ if(k==='goal'&&d===0)return 'finish'
 }
 // Recolor fabric only. The two figures and the item in their hands remain a single cel.
 function teamInk(c,g,key,team,frame){
@@ -450,12 +451,12 @@ function teamInk(c,g,key,team,frame){
   const r=pixels[j],a=pixels[j+1],b=pixels[j+2];
   const y=(j>>2)/c.width/c.height;
   const cloth=r-a>21&&r-b>5&&b-a>6;
-  const loop=key==='relay'&&y>.30&&y<.54&&(j/4%c.width)/c.width>.355&&(j/4%c.width)/c.width<.655;
+  const loop=key==='relay'&&y>.08&&y<.8;
   const limit=key==='side'?[173,173,173,169,169,158,151,156,172,174,177,174,171,159,158,162][frame]/350:key==='finish'?.455:.435;
   const red=(key==='relay'?loop:y<limit)&&r-a>58&&b-a>-14&&b-a<.16*(r-a)&&a<128;
   if(!(cloth||red))continue;
-  const sash=red||loop;
-  const short=!sash&&y>(key==='finish'?.463:key==='side'?limit:key==='relay'?.43:.445);
+  const sash=red;
+  const short=!sash&&y>(key==='finish'?.463:key==='side'?limit:key==='relay'?.475:.445);
   const ink=sash?tas:short?shorts:top;
   const gain=Math.min(1.45,(r*.5+a*.35+b*.15)/(sash?115:short?141:206));
   const weight=Math.min(1,Math.max(0,(r-a-18)/19));
@@ -471,6 +472,15 @@ const sideFrame=(i,d)=>(i+(d===12?8:0))%16;
 const flight=(i,d)=>lift[sideFrame(i,d)%8]/15;
 function inkShot(key,i,d,team){
  const im=realBank[key],c=document.createElement('canvas');
+ const strip=strips[key];
+ if(strip){
+  const {w,h,cols,unit,floor,head,air}=strip;
+  c.width=w;c.height=h;
+  const g=c.getContext('2d');
+  g.drawImage(im,i%cols*w,Math.floor(i/cols)*h,w,h,0,0,w,h);
+  teamInk(c,g,key,team,i);
+  return {c,anchor:w/2,floor,unit,head:head[i],lifts:air[i],air:air[i][0]/10}
+ }
  const side=key==='side',flip=d===12,frame=sideFrame(i,d);
  c.width=side?280:im.width;c.height=side?350:im.height;
  const g=c.getContext('2d');
@@ -547,11 +557,50 @@ function runner(person,d){
  else if(person.look?.state==='kick')k='kick';
  return exposure(k,i,d*2,person.t||blue,v)
 }
+// World marks are registered to the camera, not to the bounding box of a pose.
+function sequencePaint(g,w,h,k,i,t,p,white,look,zoom,offset){
+ const relay=k==='relay',goal=k==='goal';
+ const cm=clamp((look.cm||172)/172,.91,1.09);
+ const base=h*(506/590+offset*.1),mid=w*.5;
+ const goalFoot=[425,433,445,461,474,488,499,509,518,526,532,536][i];
+ const ground=goal&&!white?base+(goalFoot-506)*h/590:base;
+ const H=white?(relay?319:410):relay?319:goal?(goalFoot-222)*1.47:410;
+ const fit=Math.min(h/590*zoom,w*.988/(relay?864:goal?395:440));
+ const scale=fit*H/p.unit*(relay?1:Math.min(cm,ground/(fit*H)*.95));
+ g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.imageSmoothingQuality='high';
+ if(white){g.fillStyle='#fff';g.fillRect(0,0,w,h)}
+ else{
+   g.fillStyle='#83818a';g.fillRect(0,0,w,h);
+   if(relay){
+     const edge=h*.58,bg=images['race-sides'],bw=Math.max(w,edge*1536/494),bh=bw*494/1536;
+     g.drawImage(bg,0,0,1536,494,(w-bw)/2,edge-bh,bw,bh);
+     const asphalt=g.createLinearGradient(0,edge,0,h);asphalt.addColorStop(0,'#928d90');asphalt.addColorStop(.3,'#85828a');asphalt.addColorStop(1,'#696976');
+     g.fillStyle=asphalt;g.fillRect(0,edge,w,h-edge);
+     g.fillStyle='#efece1';g.fillRect(0,edge+h*.009,w,h*.005);g.fillRect(mid-w*.005,edge+h*.01,w*.01,h);
+   }else{
+     const mark=h*222/590,road=Math.max(w*1.08,h*1.78)*(goal?1:1+.24*clamp(t-plan.water.at[0],0,2.4));
+     g.drawImage(images['relay-road'],mid-road/2,mark-road*524/1080,road,road);
+     const asphalt=g.createLinearGradient(0,h*.43,0,h);asphalt.addColorStop(0,'#79768000');asphalt.addColorStop(.4,'#807d8690');asphalt.addColorStop(1,'#737581');
+     g.fillStyle=asphalt;g.fillRect(0,h*.42,w,h*.58);
+     if(goal){g.fillStyle='#faf6ea';g.fillRect(0,h*474/590,w,h*11/590)}
+   }
+   p.head.forEach((x,n)=>{
+     if(relay)x-=n?17:[17,17,19,24,18,26,34,31,44,43,20,17,15,9,8,2,84][i];
+     const air=p.lifts[n]*.1,r=p.unit*scale*.21;
+     g.save();g.translate(mid+(x-p.anchor)*scale,ground);g.scale(r*(1-.22*air),r*.147*(1-.27*air));g.globalAlpha*=1-.48*air;
+     const sh=g.createRadialGradient(0,0,0,0,0,1);sh.addColorStop(0,'#151a3099');sh.addColorStop(1,'#151a3000');g.fillStyle=sh;g.fillRect(-1,-1,2,2);g.restore()
+   })
+ }
+ g.drawImage(p.c,mid-p.anchor*scale,ground-p.floor*scale,p.c.width*scale,p.c.height*scale);
+ g.restore();return true
+}
+
 function paint(g,w,h,k,i,d,white=false,team=blue,look={},time=0,zoom=1,offset=0){
  if(!loaded)return false;
  d=view(k,i,d);
  const a=d*Math.PI/8,si=Math.sin(a),co=Math.cos(a),tilt=.125,ct=Math.cos(tilt),st=Math.sin(tilt);
  const sprite=exposure(k,i,d,team,look).render();
+ if(sprite.head)return sequencePaint(g,w,h,k,i,time,sprite,white,look,zoom,offset);
  const size=Math.min(h*.69*zoom*(look.cm?clamp(look.cm/172,.91,1.09):1),w*(k==='relay'?.56:k==='water'?.76:1.08),w*.934*sprite.unit/sprite.c.width);
  const floor=h*(.855+offset*.1),s=size/525,cy=floor-s*284;
  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.imageSmoothingQuality='high';
@@ -584,5 +633,5 @@ function orbit(g,w,h,k,t,deg,offset=0,zoom=1){
  return paint(g,w,h,k,cell(k,t).i,direction(deg),false,kit,appearance,t,zoom,offset)
 }
 function draw(g,w,h,k,t){return orbit(g,w,h,k,t,k==='relay'?90:0)}
-window.EkidenCels={type:"A",exposure,ready:Promise.all([ready,prepareArt()]).then(r=>r[0]),plan,cell,draw,orbit,uniform,runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
+window.EkidenCels={type:"A",exposure,ready:Promise.all([ready,prepareArt()]).then(r=>r[0]),plan,cell,draw,orbit,uniform,hasFinish:()=>!!(art?.real&&realBank.finish),runner,wrap,direction,prepare:()=>ready,paint,view,sequences,moments,pair,blue,cacheSize:()=>cache.size};
 })();
