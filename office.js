@@ -3,7 +3,7 @@
   'use strict';
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'office.css?v=ink24';
+  css.href = 'office.css?v=desk12';
   document.head.append(css);
 
   const DAY = 86400000;
@@ -107,7 +107,7 @@
     const uni = wrap.querySelector('.uc-mine > svg');
     const summary = [
       ['部員',members.length+'人'],['士気',n(team.morale)],['平均疲労',members.length?n(members.reduce((sum,a)=>sum+(+a.fatigue||0),0)/members.length):'—'],
-      ['ケア必要',risks.length+'人']
+      ['要ケア',risks.length+'人']
     ];
     box.innerHTML = `
       <div class="ds-scene">
@@ -122,8 +122,10 @@
         <div><div class="ds-line"><b>${manager?'主務　'+esc(manager.name):'チーム報告'}</b><time>${md(today)}</time></div>
         <p>${esc(report)}</p></div>
       </div>
-      <button type="button" class="ds-stats" data-desk="team">
+      <button type="button" class="ds-stats" data-desk="team"
+        aria-label="${summary.map(pair=>pair.join(' ')).join('、')}。選手一覧を開く">
         ${summary.map(([label,value],i)=>'<span><small>'+label+'</small><b class="'+(i===3&&risks.length?'ds-warn':'')+'">'+value+'</b></span>').join('')}
+        ${icon('arrow')}
       </button>
       <button type="button" class="ds-action" data-desk="${due?'todo':'training'}">${icon(due?'todo':'training')}
         <b>${due?'本日の手続きを確認':daily?'今日の練習を確認':'今週の練習を選ぶ'}</b>${icon('arrow')}
