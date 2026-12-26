@@ -3,7 +3,7 @@
   'use strict';
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'office.css?v=desk12';
+  css.href = 'office.css?v=sports13';
   document.head.append(css);
 
   const DAY = 86400000;
@@ -885,13 +885,30 @@ function slider(host,compare=false){
 const updateMain=slider($('driver')),updateSolo=slider($('solo')),updateCompare=slider($('compareLever'),true);
 const config=[['speed','スピード','#ff9889'],['endurance','持久力','#7de1bb'],['grit','粘り','#ffda8b'],['done','達成率','#78d4ff'],['fat','疲労　練習前 → 練習後','#ffc978'],['risk','怪我リスク','#ff9688']];
 function graph(host,individual=false){
+ // Keep completion and injury probability together, including on narrow displays.
+ const pair=document.createElement('div');
+ pair.className='forecast-pair';
  const nodes=config.map(([id,label,color])=>{
   const row=document.createElement('div');row.className='metric';row.dataset.id=id;
   row.innerHTML='<span>'+label+(id==='risk'?'<small class="riskScale">'+(individual?'本人・0〜100%':'1人以上・0〜100%')+'</small>':'')+'</span><div class="meter" aria-hidden="true"><i></i><em></em></div><b></b>';
-  host.append(row);
+  if(!individual && (id==='done'||id==='risk')){
+   pair.append(row);
+   row.firstElementChild.textContent=id==='done'?'達成率':'故障リスク';
+   if(id==='risk')row.setAttribute('aria-label','部内で1人以上が故障する確率');
+  }else host.append(row);
   return {id,color,row,num:row.lastElementChild,mark:row.querySelector('em')};
  });
+ if(!individual){
+  const wrapper=document.createElement('div');
+  wrapper.append(pair);
+  const key=document.createElement('div');
+  key.className='forecast-key';
+  key.textContent='白線は標準　／　故障リスクは部内で1人以上';
+  wrapper.append(key);
+  host.append(wrapper);
+ }
  return (id=null)=>{
+  if(!individual)pair.parentElement.hidden=chosen===5;
   const f=value(chosen,load,id),base=value(chosen,33,id);
   for(const {id:key,color,row,num,mark} of nodes){
    row.hidden=key==='grit'&&(chosen!==4||individual);
@@ -900,6 +917,8 @@ function graph(host,individual=false){
    const percent=x=>Math.min(1,Math.max(0,(x||0)/max));
    row.style.setProperty('--tone',key==='done'&&n!=null&&round(n)<70?'#ffb77d':key==='fat'&&n>=65?'#ff9283':color);
    row.style.setProperty('--v',percent(n));
+   if(!individual&&key==='done')row.style.setProperty('--completion-tone',n<70?'#ffb77d':color);
+   if(!individual&&key==='risk')row.style.setProperty('--risk-tone',n>=15?'#ff9586':n>=10?'#ffda8b':'#81e3c1');
    mark.hidden=chosen===5||base[key]==null||base[key]===0;
    mark.style.left='min(calc(100% - 2px),'+100*percent(base[key])+'%)';
    row.classList.toggle('empty',n==null);
@@ -1157,7 +1176,7 @@ refresh();
   }
   function athlete(hero){
     const panel=hero.parentElement,team=own(),id=panel.querySelector('[data-favorite-player]')?.dataset.favoritePlayer;
-    const a=team?.athletes.find(x=>x.id===id);
+    const a=team?.athletes.find(x=>String(x.id)===id);
     if(!a||panel.querySelector('.ts-form'))return;
     const vals=[...panel.querySelectorAll('.pl-ability .ability-row')].map(e=>parseFloat(e.querySelector('.tiny-meter i')?.style.width));
     if(vals.length!==5)return;
@@ -1170,15 +1189,33 @@ refresh();
       [12,24,36,48].map(r=>'<polygon points="'+scale(r)+'" fill="none" stroke="#465e79"/>').join('')+
       vals.map((_,i)=>'<path d="M76 68L'+pos(i,48)+'" stroke="#465e79"/>').join('')+
       '<polygon points="'+known.map(i=>pos(i,vals[i]*.48)).join(' ')+'" fill="#69d8bc40" stroke="#73dfbc" stroke-width="2"/>'+
+      known.map(i=>'<circle cx="'+pos(i,vals[i]*.48)[0]+'" cy="'+pos(i,vals[i]*.48)[1]+'" r="2.6" fill="#a8f8da"/>').join('')+
       names.map((n,i)=>'<text x="'+pos(i,60)[0]+'" y="'+(+pos(i,60)[1]+4)+'" fill="'+(known.includes(i)?'#f8e0a4':'#bdcce0')+'" text-anchor="middle" font-size="10">'+n+(!known.includes(i)?'？':'')+'</text>').join('')+'</svg>';
-    list.append(el('b','','能力　／　育成開始から'));
+    list.append(el('b','','能力値 ・ 入部時比'));
     names.forEach((name,i)=>{
       const line=el('div','',name),v=vals[i],key=['speed','stamina'][i];
       line.append(el('strong','',known.includes(i)?String(Math.round(v*10)):'未確認'));
-      if(key&&Number.isFinite(a.initial?.[key]))line.append(el('em','',signed(a[key]-a.initial[key])));
+      if(key&&known.includes(i)&&Number.isFinite(a.initial?.[key])&&Number.isFinite(a[key])){
+        const delta=a[key]-a.initial[key];
+        line.append(el('em',delta<0?'loss':'',signed(delta)));
+      }
       list.append(line);
     });
     card.append(chart,list);
+    const records=el('div','ts-bests');
+    const times=panel.querySelectorAll('.profile-records > div > b');
+    const half=Math.round(a.pbHalf);
+    const two=n=>String(n).padStart(2,'0');
+    const halfTime=Number.isFinite(half)&&half>0?
+      [Math.floor(half/3600),two(Math.floor(half/60)%60),two(half%60)].join(':'):'—';
+    for(const [label,time] of [['5000m',times[0]?.textContent],['10000m',times[1]?.textContent],['ハーフ',halfTime]]){
+      const cell=el('div','');
+      cell.append(el('small','',label),el('b','',time||'—'));
+      records.append(cell);
+    }
+    records.setAttribute('role','group');
+    records.setAttribute('aria-label','自己ベスト');
+    card.append(records);
     const links=el('div','ts-shortcuts');
     for(const [key,name] of [['rec','自己ベスト'],['grow','成長'],['sp','★ 特殊能力 '+(a.sp?.length||0)]]){
       const tab=key==='grow'?[...panel.querySelectorAll('[data-pl-tab]')].find(b=>b.textContent==='成長'):panel.querySelector('[data-pl-tab="'+key+'"]');
