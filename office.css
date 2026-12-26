@@ -670,3 +670,50 @@ body .arc-card.ev2 .run-cut .run-bust canvas{
 }
 body .arc-card.ev2 .ev2-st:has(.run-cut){padding-top:14px;min-height:0}
 body .arc-card.ev2 .ev2-st:has(.run-cut) .ev2-b{margin:0;border-radius:0;border-left:0;border-top:3px solid #efc86c;background:#fffaf2}
+
+/* Weekly training */
+#app #pp-root .ek-live #chart .forecast-pair{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:7px
+}
+html body #app #pp-root .ek-live #chart .forecast-pair .metric[data-id]{
+ display:grid!important;grid-template-columns:1fr auto;grid-template-rows:auto 7px;
+ gap:3px;height:auto;border:0;margin:0;padding:0;font-size:12px
+}
+#app #pp-root .ek-live #chart .forecast-pair .metric b{font-size:14px;line-height:1.4}
+#app #pp-root .ek-live #chart .forecast-pair .meter{height:7px}
+#app #pp-root .ek-live #chart .forecast-key{font-size:11px;line-height:1.5;color:#bdcfe4;margin-top:6px}
+#app #pp-root .ek-live #chart .metric[hidden]{display:none!important}
+
+/* Personal records */
+.ts-form .ts-bests{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ background:#0a192e;border-radius:9px;text-align:center;padding:8px 0
+}
+.ts-bests div+div{border-left:1px solid #334a65}
+.ts-bests small,.ts-bests b{display:block;line-height:1.5}
+.ts-bests small{font-size:11px;color:#c7d7ee}
+.ts-bests b{font:700 clamp(12px,3.7vw,16px)/1.5 system-ui,sans-serif;color:#ffdf99;font-variant-numeric:tabular-nums}
+.ts-form .ts-numbers em.loss{color:#ffab9a}
+.ts-form .ts-numbers div{padding-inline:3px;grid-template-columns:auto 1fr 3em;gap:4px;font-variant-numeric:tabular-nums}
+.ts-form .ts-numbers strong{justify-self:end}
+.ts-form .ts-numbers b{font-size:11px}
+.ts-form .ts-numbers div:has(em){background:#1a324c;border-radius:4px}
+
+/* Relay scoreboard */
+.tv-overlay .tv-card .tv-stats.relay-stats{gap:3px;font-variant-numeric:tabular-nums}
+.tv-overlay .relay-stats>div{background:#11243d;color:#fff;padding:4px 1px;border-radius:5px;text-align:center;min-width:0}
+.tv-overlay .tv-card .relay-stats>div small{color:#c5d7ec;font-size:11px}
+.tv-overlay .tv-card .relay-stats>div b{color:white;font-size:clamp(12px,3.45vw,16px);white-space:nowrap}
+.tv-overlay .tv-card .relay-stats>div:last-child b,.tv-overlay .tv-card .relay-stats>div:first-child small{color:#ffda88}
+.tv-overlay .tv-card .tv-card-main .relay-change{display:inline-block;background:#ffe09a;color:#162337;font-weight:800;border-radius:4px;padding:1px 5px}
+.tv-overlay .tv-rank:has(em.up) b{color:#70dfb1}
+.tv-overlay .tv-rank:has(em.down) b{color:#ff9e91}
+.tv-overlay .tv-board li.own{box-shadow:inset 3px 0 #ffda88;background:#203653;color:#fff2ce}
+html body #app #pp-root .ek-live #chart .forecast-pair .metric[data-id=risk]{--tone:var(--risk-tone)!important}
+html body #app #pp-root .ek-live #chart .forecast-pair .metric[data-id=done]{--tone:var(--completion-tone)!important}
+.tv-overlay .tv-card .relay-stats>div:first-child small{font-size:clamp(9px,2.63vw,11px);white-space:nowrap}
+.tv-overlay .tv-board li.own .gp{color:#ffdb89}
+.tv-overlay .tv-card .relay-stats{container-type:inline-size;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tv-overlay .tv-card .relay-stats>div b{font-size:clamp(10px,4.65cqw,16px)}
+.tv-overlay .tv-card .relay-stats>div small{font-size:clamp(9px,4cqw,11px)}
+.tv-overlay .tv-card .relay-stats>div:first-child small{font-size:clamp(8px,3.6cqw,11px)}
