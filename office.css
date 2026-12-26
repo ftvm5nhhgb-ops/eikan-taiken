@@ -31,10 +31,16 @@ body.ek-on #app .ds-desk {
 #app .ds-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 5px;font-size:13px;color:#815320}
 #app .ds-line time{font-size:12px;font-weight:700}
 #app .ds-slip p{font-size:14px;line-height:1.6;margin-top:3px;font-weight:550;color:#162137;overflow-wrap:anywhere}
-#app .ds-desk .ds-stats{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin:10px 0}
+#app .ds-desk .ds-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 18px;align-items:center;
+  width:100%;margin:8px 0;padding:7px 6px;
+  border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(110deg,#192e49,#101e34)}
 #app .ds-stats span{text-align:center;border-right:1px solid var(--line)}
-#app .ds-stats span:last-child{border:0}
+#app .ds-stats span:last-of-type{border:0}
 #app .ds-stats small,#app .ds-label small{display:block;font-size:12px;color:var(--quiet);font-weight:500}
+#app .ds-stats svg{color:var(--gold)}
+#app .ds-stats span:has(.ds-warn){background:#542e36;border-radius:8px}
+#app .ds-stats span:has(.ds-warn) small{color:#ffdbcb;font-weight:700}
 #app .ds-stats b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 #app .ds-desk .ds-warn{color:#ffab95}
 #app .ds-desk .ds-action{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(175deg,#ffedb7,#dbac56);border:1px solid #ffe6a8;box-shadow:0 3px 0 #88642c;padding:12px 16px;border-radius:12px;color:#11203a;min-height:52px}
@@ -44,6 +50,7 @@ body.ek-on #app .ds-desk {
 #app .ds-nav button{background:linear-gradient(165deg,#1d2e4a,#111e34);border:1px solid var(--line);border-radius:10px;padding:6px 0;display:grid;justify-items:center;gap:4px;font-size:13px;font-weight:700}
 #app .ds-nav svg{color:var(--gold)}
 #app .ds-desk .ds-next{width:100%;display:flex;align-items:center;gap:9px;min-height:46px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+#app .ds-desk .ds-next span{white-space:nowrap}
 #app .ds-next b{flex:1;overflow-wrap:anywhere}
 #app .ds-next span,#app .ds-next strong{color:var(--gold);font-weight:800;font-size:13px}
 #app .ds-target{font-size:13px;color:var(--quiet);padding:0 0 4px}
@@ -515,7 +522,7 @@ html[data-taiken] #app .hb-home .lib-card{min-height:clamp(142px,21svh,206px)}
 #app .ds-desk .ds-next{border:1px solid #405675;border-left:4px solid var(--school);padding:8px 9px;gap:6px;border-radius:10px;background:linear-gradient(107deg,#152640,#0e1d32);margin-bottom:6px}
 #app .ds-next strong{font-size:14px;white-space:nowrap;color:#ffe5ac}
 #app .ds-next.soon strong{background:#ffdf98;color:#382818;padding:4px 7px;border-radius:6px}
-#app .ds-next b{font-size:13px;line-height:1.45}
+#app .ds-next b{font-size:14px;line-height:1.45}
 #app .ds-desk .ds-mgr{align-self:center;aspect-ratio:1}
 #app .ds-mgr .run-staff,#t04t .f .run-staff{display:block;width:100%;height:100%;background:url('staff.webp') 0 0/202% 202%}
 #app .ds-mgr .run-staff.f,#t04t .f .run-staff.f{background-position-y:100%}
